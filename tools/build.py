@@ -208,7 +208,7 @@ page('/', '', 'Where conflict becomes clarity. Therapeutic Conflictology with Dr
         <h2>The person behind the performance.</h2>
       </div>
       <div>
-        <p class="lead">Mental health and wellbeing support for athletes, in partnership with Elite Sports Psychology. Performance pressure, injury, identity and life beyond sport, held with care and confidentiality.</p>
+        <p class="lead">In Jamaica, I support the work of Elite Sports Psychology, led by Dr. Jason Scott Hamilton, by caring for the mental health and wellbeing of the athletes it serves.</p>
         <div class="btn-row"><a class="btn btn-light" href="/sports-mental-health/">Explore Sports Mental Health</a></div>
       </div>
     </div>
@@ -577,15 +577,15 @@ page('/reset/', 'RESET', 'RESET: a cohort-based experiential immersion in emotio
 ''')
 
 # ---------------------------------------------------------------- Sports Mental Health
-page('/sports-mental-health/', 'Sports Mental Health', 'Mental health and wellbeing support for athletes with Dr. Suzzette A. Harriott, PhD, in partnership with Elite Sports Psychology. In person in Kingston, Jamaica, and by secure video worldwide.', '/sports-mental-health/', f'''
+page('/sports-mental-health/', 'Sports Mental Health', 'Supporting Elite Sports Psychology in Jamaica: mental health and wellbeing care for athletes, alongside the performance work led by Dr. Jason Scott Hamilton.', '/sports-mental-health/', f'''
 <section class="hero short" style="background:var(--ink-navy)">
   <div class="wrap">
-    <p class="eyebrow">In partnership with Elite Sports Psychology</p>
+    <p class="eyebrow">Supporting Elite Sports Psychology in Jamaica</p>
     <h1>The person behind<br>the performance.</h1>
-    <p class="lead">Mental health and wellbeing support for athletes. Elite Sports Psychology sharpens performance; this work cares for the athlete carrying it.</p>
+    <p class="lead">Elite Sports Psychology, led by Dr. Jason Scott Hamilton, helps athletes build mental strength and perform at their best. In Jamaica, I support that work by caring for the athlete&rsquo;s mental health and wellbeing along the way.</p>
     <div class="btn-row">
-      <a class="btn btn-light" href="mailto:{EMAIL}?subject=Sports%20mental%20health%20enquiry">Start the conversation</a>
-      <a class="btn btn-ghost" href="https://elitesportspsychology.com/" target="_blank" rel="noopener">Visit Elite Sports Psychology</a>
+      <a class="btn btn-light" href="https://elitesportspsychology.com/" target="_blank" rel="noopener">Visit Elite Sports Psychology</a>
+      <a class="btn btn-ghost" href="mailto:{EMAIL}?subject=Sports%20mental%20health%20enquiry">Start the conversation</a>
     </div>
   </div>
 </section>
@@ -610,13 +610,13 @@ page('/sports-mental-health/', 'Sports Mental Health', 'Mental health and wellbe
 <section class="section bg-sand">
   <div class="wrap">
     <div class="center narrow" style="margin:0 auto 3rem">
-      <p class="eyebrow">How the partnership works</p>
-      <h2>Performance and wellbeing, working together.</h2>
-      <p>Athletes can work with one practice or both. With your permission, the two practices coordinate, so your support is joined up rather than split in two.</p>
+      <p class="eyebrow">How we work together</p>
+      <h2>Part of the Elite Sports Psychology team in Jamaica.</h2>
+      <p>Elite Sports Psychology is the lead practice, founded and led by Dr. Jason Scott Hamilton, who has also been my mentor. My role is a supporting one: caring for athletes&rsquo; mental health and wellbeing so that the performance work can do its job. With your permission, we coordinate, so your support is joined up.</p>
     </div>
     <div class="grid grid-2">
-      <div class="step"><p class="eyebrow">Performance</p><h3>Elite Sports Psychology</h3><p>Led by Dr. Jason Scott Hamilton, with offices in Miami and Kingston. Mental strength development and performance training for athletes and organisations.</p><a class="btn btn-outline" href="https://elitesportspsychology.com/" target="_blank" rel="noopener">elitesportspsychology.com</a></div>
-      <div class="step"><p class="eyebrow">Mental health &amp; wellbeing</p><h3>Dr. Suzzette A. Harriott, PhD</h3><p>Therapeutic Conflictology for the athlete as a whole person: stress, inner conflict, relationships and life transitions, in and beyond sport.</p><a class="btn btn-outline" href="/counselling/">About Therapeutic Conflictology</a></div>
+      <div class="step"><p class="eyebrow">Lead practice &middot; Performance</p><h3>Elite Sports Psychology</h3><p>Dr. Jason Scott Hamilton, with offices in Miami and Kingston. Mental strength development and performance training for athletes and organisations. The best place to begin.</p><a class="btn" href="https://elitesportspsychology.com/" target="_blank" rel="noopener">Visit Elite Sports Psychology</a></div>
+      <div class="step"><p class="eyebrow">Supporting in Jamaica &middot; Wellbeing</p><h3>Dr. Suzzette A. Harriott, PhD</h3><p>Therapeutic Conflictology for the athlete as a whole person: stress, inner conflict, relationships and life transitions, in and beyond sport.</p><a class="btn btn-outline" href="/counselling/">About Therapeutic Conflictology</a></div>
     </div>
   </div>
 </section>
@@ -636,9 +636,9 @@ page('/sports-mental-health/', 'Sports Mental Health', 'Mental health and wellbe
   <div class="wrap">
     <div class="center narrow" style="margin:0 auto 3rem"><p class="eyebrow">How it works</p><h2>Three simple stages.</h2></div>
     <div class="grid grid-3">
-      <div class="step"><span class="step-num">1</span><h3>A first conversation</h3><p>We talk about what is happening, what you want to change, and whether this work is the right fit.</p></div>
+      <div class="step"><span class="step-num">1</span><h3>A first conversation</h3><p>Whether you come through Elite Sports Psychology or directly, we talk about what is happening and whether this work is the right fit.</p></div>
       <div class="step"><span class="step-num">2</span><h3>Focused sessions</h3><p>In person in Kingston, or by secure video, including while you are travelling for training or competition.</p></div>
-      <div class="step"><span class="step-num">3</span><h3>Joined-up support</h3><p>Where you choose, coordination with Elite Sports Psychology, so performance work and wellbeing work move in the same direction.</p></div>
+      <div class="step"><span class="step-num">3</span><h3>Joined-up support</h3><p>Working alongside Elite Sports Psychology, so your wellbeing and performance support move in the same direction.</p></div>
     </div>
     <p class="note" style="margin-top:2.5rem">This practice is not a crisis service. Where a clinical diagnosis, medication or psychiatric care is needed, you will be referred to the appropriate licensed professional. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
   </div>
