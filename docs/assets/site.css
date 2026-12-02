@@ -838,3 +838,9 @@ a:focus-visible {
         padding: 0 1rem;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    video.hero-media {
+        display: none;
+    }
+}
