@@ -156,8 +156,8 @@ CTA = '''<section class="section bg-navy center">
 # ---------------------------------------------------------------- Home
 page('/', '', 'Where conflict becomes clarity. Therapeutic Conflictology with Dr. Suzzette A. Harriott, PhD, in person in Kingston, Jamaica, and by secure video worldwide.', '/', f'''
 <section class="hero">
-  <video class="hero-media" autoplay muted loop playsinline poster="/img/hero-poster.jpg" aria-hidden="true">
-    <source src="/media/ocean.mp4" type="video/mp4">
+  <video class="hero-media" autoplay muted loop playsinline poster="/img/life-poster.jpg" aria-hidden="true">
+    <source src="/media/life.mp4" type="video/mp4">
   </video>
   <div class="wrap">
     <p class="eyebrow">Where conflict becomes clarity</p>
