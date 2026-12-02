@@ -12,6 +12,7 @@ NAV = [
     ('/about/', 'About'),
     ('/counselling/', 'Therapeutic Conflictology'),
     ('/reset/', 'RESET'),
+    ('/sports-mental-health/', 'Sports Mental Health'),
 ]
 
 
@@ -43,7 +44,7 @@ FOOTER = f'''<footer class="site-footer">
       <div>
         <p class="footer-name">Dr. Suzzette A. Harriott, PhD</p>
         <p class="footer-slogan">Where conflict becomes clarity.</p>
-        <p>Therapeutic Conflictology and RESET. In person in Kingston, Jamaica, and by secure video worldwide.</p>
+        <p>Therapeutic Conflictology, Sports Mental Health and RESET. In person in Kingston, Jamaica, and by secure video worldwide.</p>
         <p><a href="mailto:{EMAIL}">{EMAIL}</a></p>
       </div>
       <div>
@@ -52,6 +53,7 @@ FOOTER = f'''<footer class="site-footer">
           <li><a href="/about/">About</a></li>
           <li><a href="/counselling/">Therapeutic Conflictology</a></li>
           <li><a href="/reset/">RESET</a></li>
+          <li><a href="/sports-mental-health/">Sports Mental Health</a></li>
           <li><a href="/contact/">Contact</a></li>
         </ul>
       </div>
@@ -114,7 +116,7 @@ def page(path, title, description, current, body, extra_head=''):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=10">
+<link rel="stylesheet" href="/assets/site.css?v=11">
 {extra_head}</head>
 <body>
 {header(current)}
@@ -194,6 +196,21 @@ page('/', '', 'Where conflict becomes clarity. Therapeutic Conflictology with Dr
           <a class="btn" href="/reset/">Explore RESET</a>
         </div>
       </article>
+    </div>
+  </div>
+</section>
+
+<section class="section bg-navy">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow" style="color:var(--sand)">Sports mental health</p>
+        <h2>The person behind the performance.</h2>
+      </div>
+      <div>
+        <p class="lead">Mental health and wellbeing support for athletes, in partnership with Elite Sports Psychology. Performance pressure, injury, identity and life beyond sport, held with care and confidentiality.</p>
+        <div class="btn-row"><a class="btn btn-light" href="/sports-mental-health/">Explore Sports Mental Health</a></div>
+      </div>
     </div>
   </div>
 </section>
@@ -559,6 +576,83 @@ page('/reset/', 'RESET', 'RESET: a cohort-based experiential immersion in emotio
 </section>
 ''')
 
+# ---------------------------------------------------------------- Sports Mental Health
+page('/sports-mental-health/', 'Sports Mental Health', 'Mental health and wellbeing support for athletes with Dr. Suzzette A. Harriott, PhD, in partnership with Elite Sports Psychology. In person in Kingston, Jamaica, and by secure video worldwide.', '/sports-mental-health/', f'''
+<section class="hero short" style="background:var(--ink-navy)">
+  <div class="wrap">
+    <p class="eyebrow">In partnership with Elite Sports Psychology</p>
+    <h1>The person behind<br>the performance.</h1>
+    <p class="lead">Mental health and wellbeing support for athletes. Elite Sports Psychology sharpens performance; this work cares for the athlete carrying it.</p>
+    <div class="btn-row">
+      <a class="btn btn-light" href="mailto:{EMAIL}?subject=Sports%20mental%20health%20enquiry">Start the conversation</a>
+      <a class="btn btn-ghost" href="https://elitesportspsychology.com/" target="_blank" rel="noopener">Visit Elite Sports Psychology</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow">Why it matters</p>
+        <h2>Strong performers can still be struggling inside.</h2>
+        <p>Athletes carry more than training loads. Selection, scholarships, rankings, the hopes of family, coaches and sometimes a whole country. Much of that weight is invisible, and the culture of sport often rewards pushing through rather than speaking up.</p>
+        <p>This work offers a confidential space to set some of that weight down: to understand what is happening beneath the pressure, and to build steadiness that lasts beyond any one season.</p>
+      </div>
+      <div>
+        <h3>What this support covers</h3>
+        {ticks(['Performance pressure, fear of failure and the weight of expectation', 'Injury, setbacks and the emotional side of recovery', 'Identity beyond sport, and transitions such as retirement or a change of team', 'Burnout, low mood, worry and trouble switching off', 'Tension with coaches, teammates or family', 'Balancing school, work and sport', 'Food, eating and body image in sport'])}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section bg-sand">
+  <div class="wrap">
+    <div class="center narrow" style="margin:0 auto 3rem">
+      <p class="eyebrow">How the partnership works</p>
+      <h2>Performance and wellbeing, working together.</h2>
+      <p>Athletes can work with one practice or both. With your permission, the two practices coordinate, so your support is joined up rather than split in two.</p>
+    </div>
+    <div class="grid grid-2">
+      <div class="step"><p class="eyebrow">Performance</p><h3>Elite Sports Psychology</h3><p>Led by Dr. Jason Scott Hamilton, with offices in Miami and Kingston. Mental strength development and performance training for athletes and organisations.</p><a class="btn btn-outline" href="https://elitesportspsychology.com/" target="_blank" rel="noopener">elitesportspsychology.com</a></div>
+      <div class="step"><p class="eyebrow">Mental health &amp; wellbeing</p><h3>Dr. Suzzette A. Harriott, PhD</h3><p>Therapeutic Conflictology for the athlete as a whole person: stress, inner conflict, relationships and life transitions, in and beyond sport.</p><a class="btn btn-outline" href="/counselling/">About Therapeutic Conflictology</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="center narrow" style="margin:0 auto 3rem"><p class="eyebrow">Who it is for</p><h2>Support across the sporting world.</h2></div>
+    <div class="grid grid-3">
+      <div class="step"><h3>Student-athletes</h3><p>Secondary and university athletes balancing sport, study and the pressure of what comes next. Under-18s take part with a parent or guardian&rsquo;s consent.</p></div>
+      <div class="step"><h3>National &amp; professional athletes</h3><p>Competitors carrying high expectations, travel, selection and public attention.</p></div>
+      <div class="step"><h3>Coaches, staff &amp; families</h3><p>The people who support athletes, and who need support of their own.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section bg-sand">
+  <div class="wrap">
+    <div class="center narrow" style="margin:0 auto 3rem"><p class="eyebrow">How it works</p><h2>Three simple stages.</h2></div>
+    <div class="grid grid-3">
+      <div class="step"><span class="step-num">1</span><h3>A first conversation</h3><p>We talk about what is happening, what you want to change, and whether this work is the right fit.</p></div>
+      <div class="step"><span class="step-num">2</span><h3>Focused sessions</h3><p>In person in Kingston, or by secure video, including while you are travelling for training or competition.</p></div>
+      <div class="step"><span class="step-num">3</span><h3>Joined-up support</h3><p>Where you choose, coordination with Elite Sports Psychology, so performance work and wellbeing work move in the same direction.</p></div>
+    </div>
+    <p class="note" style="margin-top:2.5rem">This practice is not a crisis service. Where a clinical diagnosis, medication or psychiatric care is needed, you will be referred to the appropriate licensed professional. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
+  </div>
+</section>
+
+<section class="section bg-navy center">
+  <div class="wrap narrow">
+    <h2>Talk about what sport is asking of you.</h2>
+    <p class="lead">A confidential first conversation, at your pace.</p>
+    <div class="btn-row" style="justify-content:center"><a class="btn btn-light" href="mailto:{EMAIL}?subject=Sports%20mental%20health%20enquiry">Email Dr. Harriott</a></div>
+  </div>
+</section>
+''')
+
 # ---------------------------------------------------------------- Contact
 page('/contact/', 'Contact', 'Contact Dr. Suzzette A. Harriott by email at contact@suzzetteharriott.com about Therapeutic Conflictology, Mindful Eating & Body Image or RESET.', '/contact/', f'''
 <section class="section bg-sand">
@@ -581,7 +675,7 @@ page('/contact/', 'Contact', 'Contact Dr. Suzzette A. Harriott by email at conta
       </ul>
       <div>
         <h3>What to include</h3>
-        {ticks(['Your name and the best way to reach you', 'Which service you are asking about: Therapeutic Conflictology, Mindful Eating &amp; Body Image, couples or family sessions, or RESET', 'A sentence or two about what you are hoping for'])}
+        {ticks(['Your name and the best way to reach you', 'Which service you are asking about: Therapeutic Conflictology, Mindful Eating &amp; Body Image, Sports Mental Health, couples or family sessions, or RESET', 'A sentence or two about what you are hoping for'])}
         <p class="note" style="margin-top:1.5rem">Please keep your first email brief and leave out sensitive personal or health details. We can talk about those privately once we connect.</p>
         <p class="note">This is not a crisis service. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
       </div>
