@@ -428,7 +428,7 @@ page('/counselling/', 'Therapeutic Conflictology', 'Therapeutic Conflictology wi
       <div class="step"><h3>In person</h3><p>Suite 66, Winchester Business Centre, 15 Hope Road, Kingston 10. A calm, private space for focused work.</p></div>
       <div class="step"><h3>By secure video</h3><p>Confidential sessions across the Caribbean, North America, Europe and beyond, with the same quality of care from your chosen space.</p></div>
     </div>
-    <p class="note" style="margin-top:2rem">This practice is not a crisis service. If you are in danger or need emergency psychiatric care, please contact your local emergency services or go to the nearest hospital.</p>
+    <p class="note" style="margin-top:2rem">This practice is not an emergency service. If you are in danger or need emergency psychiatric care, please contact your local emergency services or go to the nearest hospital.</p>
   </div>
 </section>
 
@@ -601,7 +601,26 @@ page('/sports-mental-health/', 'Sports Mental Health', 'Supporting Elite Sports 
       </div>
       <div>
         <h3>What this support covers</h3>
-        {ticks(['Performance pressure, fear of failure and the weight of expectation', 'Injury, setbacks and the emotional side of recovery', 'Identity beyond sport, and transitions such as retirement or a change of team', 'Burnout, low mood, worry and trouble switching off', 'Tension with coaches, teammates or family', 'Balancing school, work and sport', 'Food, eating and body image in sport'])}
+        {ticks(['Performance pressure, fear of failure and the weight of expectation', 'Injury, setbacks and the emotional side of recovery', 'Identity beyond sport, and transitions such as retirement or a change of team', 'Burnout, low mood, worry and trouble switching off', 'Tension with coaches, teammates or family', 'Balancing school, work and sport', 'Food, eating and body image in sport', 'Crisis management when something serious happens'])}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section bg-navy" id="crisis-management">
+  <div class="wrap">
+    <div class="split" style="align-items:start">
+      <div>
+        <p class="eyebrow" style="color:var(--sand)">Crisis management</p>
+        <h2>Steady support when something serious happens.</h2>
+        <p>Sport can change in a moment. When it does, athletes, families and teams need calm, clear support quickly, not weeks later. Crisis management offers structured care through the critical moment and the days that follow.</p>
+        <p>The aim is to steady the person, protect their wellbeing, and help everyone around them respond well.</p>
+      </div>
+      <div>
+        <h3>Moments it can help with</h3>
+        {ticks(['A serious or career-threatening injury', 'Bereavement or a loss within the team', 'Public criticism, media pressure or online abuse', 'Sudden deselection, a lost contract or the end of a career', 'A distressing incident at training or competition'])}
+        <h3 style="margin-top:2rem">What it involves</h3>
+        {ticks(['A prompt, calm first conversation', 'Stabilising, and making a plan for safety and the next few days', 'Helping the athlete, family or team find the words and next steps', 'Coordinating with Elite Sports Psychology, team doctors and, where needed, medical or psychiatric care', 'Follow-up once the immediate moment has passed'])}
       </div>
     </div>
   </div>
@@ -640,7 +659,7 @@ page('/sports-mental-health/', 'Sports Mental Health', 'Supporting Elite Sports 
       <div class="step"><span class="step-num">2</span><h3>Focused sessions</h3><p>In person in Kingston, or by secure video, including while you are travelling for training or competition.</p></div>
       <div class="step"><span class="step-num">3</span><h3>Joined-up support</h3><p>Working alongside Elite Sports Psychology, so your wellbeing and performance support move in the same direction.</p></div>
     </div>
-    <p class="note" style="margin-top:2.5rem">This practice is not a crisis service. Where a clinical diagnosis, medication or psychiatric care is needed, you will be referred to the appropriate licensed professional. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
+    <p class="note" style="margin-top:2.5rem">Crisis management is offered as promptly as possible, but this practice is not an emergency service. Where a clinical diagnosis, medication or psychiatric care is needed, you will be referred to the appropriate licensed professional. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
   </div>
 </section>
 
@@ -677,7 +696,7 @@ page('/contact/', 'Contact', 'Contact Dr. Suzzette A. Harriott by email at conta
         <h3>What to include</h3>
         {ticks(['Your name and the best way to reach you', 'Which service you are asking about: Therapeutic Conflictology, Mindful Eating &amp; Body Image, Sports Mental Health, couples or family sessions, or RESET', 'A sentence or two about what you are hoping for'])}
         <p class="note" style="margin-top:1.5rem">Please keep your first email brief and leave out sensitive personal or health details. We can talk about those privately once we connect.</p>
-        <p class="note">This is not a crisis service. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
+        <p class="note">This is not an emergency service. If you are in danger or need urgent care, please contact your local emergency services or go to the nearest hospital.</p>
       </div>
     </div>
   </div>
