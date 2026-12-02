@@ -346,6 +346,23 @@ p {
     }
 }
 
+/* Home montage: keep the video's own brightness; shade only behind the words */
+.hero.hero-bright::after {
+    background: linear-gradient(90deg, rgba(31, 46, 58, 0.55) 0%, rgba(31, 46, 58, 0.18) 50%, rgba(31, 46, 58, 0) 75%);
+}
+
+.hero.hero-bright h1,
+.hero.hero-bright .eyebrow,
+.hero.hero-bright .lead {
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 640px) {
+    .hero.hero-bright::after {
+        background: linear-gradient(180deg, rgba(31, 46, 58, 0.1) 0%, rgba(31, 46, 58, 0.45) 100%);
+    }
+}
+
 /* ---------- Sections ---------- */
 .section {
     padding: 5.5rem 0;
