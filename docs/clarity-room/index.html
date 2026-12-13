@@ -82,6 +82,9 @@ a{color:var(--gold)}
 .cr-inv{background:var(--mist,#e8f0f7);border-radius:14px;padding:14px;margin-top:10px;word-break:break-all;font-size:15px}
 
 .mic.mic1{margin-top:6px}
+
+.peekbar{position:sticky;top:0;z-index:60;background:#14264a;color:#fff;padding:12px 18px;font-size:17px;line-height:1.45;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.peekbar b{color:#fff}.peekbar button{background:#fff;color:#14264a;font-weight:600;min-height:44px;padding:8px 18px;border-radius:999px;border:0;font-size:16px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -131,6 +134,7 @@ details.more summary{cursor:pointer;color:var(--blue);font-size:17px;font-weight
 </div>
 
 <div class="app" id="crShell" hidden>
+<div class="peekbar" id="peekBar" hidden role="status"><span>You are looking at <b id="peekName"></b>'s Clarity Room, exactly as they see it. Nothing you do here is saved.</span><button type="button" id="peekBack">Back to <span id="peekWho"></span>'s file</button></div>
 <header>
   <div class="brand">
     <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#16264a"/><path d="M8 29h32" stroke="#f1ece4" stroke-width="1.4"/><path d="M14 29a10 10 0 0 1 20 0z" fill="#d9b47a"/><path d="M24 11v3.5M14 15.5l2.4 2.4M34 15.5l-2.4 2.4" stroke="#d9b47a" stroke-width="1.6" stroke-linecap="round"/><path d="M15 33h18M19 37h10" stroke="#f1ece4" stroke-width="1" opacity=".5" stroke-linecap="round"/></svg>
@@ -543,7 +547,7 @@ details.note summary{cursor:pointer;font-weight:500;min-height:40px;display:flex
 <section class="view" id="v-file">
   <p style="margin:0 0 6px"><a href="#desk">← My day</a></p>
   <h1 id="fName"></h1>
-  <p class="sm" id="fSub" style="margin:0"></p>
+  <p class="sm" id="fSub" style="margin:0"></p><p style="margin:12px 0 0"><button class="ghost" id="fPeek" type="button">See their Clarity Room</button></p>
   <div class="ftabs" role="group" aria-label="File sections" id="fTabs"></div>
   <div id="fBody"></div>
 </section>
@@ -1143,7 +1147,7 @@ const USED=['Thought record','Inner dialogue','Psychoeducation','Values work','G
 document.addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(b){curFile=b.dataset.file;window.__live.load(curFile);fTab=b.dataset.ftab||'overview';location.hash='file';if(location.hash==='#file')renderFile()}const t=e.target.closest('[data-ft]');if(t){fTab=t.dataset.ft;renderFile()}});
 function fval(id){const el=$('#'+id);return el?el.value.trim():''}
 function renderFile(){const f=S.files[curFile];if(!f)return;const isM=f.id===window.__live.loaded(),att=f.notes.filter(n=>n.att==='Attended').length;
- $('#fName').textContent=f.name;$('#fSub').textContent=(f.demo?'Practice client · ':'')+f.status+' · '+att+' session'+(att===1?'':'s')+' attended';
+ $('#fName').textContent=f.name;$('#fPeek').textContent='See '+f.name.split(' ')[0]+'\'s Clarity Room';$('#fSub').textContent=(f.demo?'Practice client · ':'')+f.status+' · '+att+' session'+(att===1?'':'s')+' attended';
  $('#fTabs').innerHTML=FT.map(([k,v])=>`<button data-ft="${k}" aria-pressed="${fTab===k}">${v}</button>`).join('');
  let h='';
  if(fTab==='overview'){h=`<div class="grid">${f.status&&/^New/.test(f.status)?`<div class="card" style="grid-column:1/-1;background:linear-gradient(160deg,var(--sky),var(--mist))"><h2>Ready for their Clarity Room?</h2><p>Welcome packet complete${f.booking?'. Intake booked for '+fmt(f.booking,{weekday:'long',day:'numeric',month:'long'})+' at '+new Date(f.booking).toLocaleTimeString('en-JM',{hour:'numeric',minute:'2-digit'}):''}. After the intake session, open their Clarity Room and they will get an email to create their password.</p><button id="openRoom">Open their Clarity Room</button></div>`:''}${f.portalOn?`<div class="card" style="grid-column:1/-1"><p style="margin:0"><b>Clarity Room open.</b> Login email sent to ${esc(f.email)} on ${fmt(f.portalOn,{day:'numeric',month:'long'})}.</p></div>`:''}<div class="card"><h2>Contact and schedule</h2><div class="kv">
@@ -1505,7 +1509,10 @@ $('#spReview').onclick=()=>{S.safety.reviewed=today;save();renderSafety();$('#sp
 $('#spCopy').onclick=async()=>{const P=S.safety;const L=SP.map((st,i)=>{let lines;if(st.people)lines=P.people.map(x=>`${x.n} (${x.r}): ${x.p}`);else if(st.pros)lines=['Mental Health and Suicide Prevention Helpline: 888-639-5433 (888-NEW-LIFE)','Police: 119','Ambulance and fire: 110','U-Matter WhatsApp (16 to 24): 876-838-4897',P.hosp?'Nearest emergency department: '+P.hosp:''].filter(Boolean);else lines=P[st.k];return `${i+1}. ${st.t}\n`+(lines.length?lines.map(x=>'- '+x).join('\n'):'- (not filled in yet)')}).join('\n\n');
  try{await navigator.clipboard.writeText('MY SAFETY PLAN\n\n'+L);$('#spMsg').textContent='Copied. Paste it into your phone\'s notes.'}catch(err){$('#spMsg').textContent='Copying was blocked here. Try again from your phone.'}};
 function render(){renderInvites();renderPractice();renderSafety();renderToday();renderWeek();renderTools();renderProgress();renderSessions();renderPay();renderDesk()}
+$('#fPeek').onclick=async()=>{const id=curFile,f=S.files[id];if(!f)return;$('#fPeek').disabled=true;await window.__live.peekOn(id);const nm=f.name.split(' ')[0];role='client';$('#peekName').textContent=nm;$('#peekWho').textContent=nm;$('#peekBar').hidden=false;$('#crOut').hidden=true;render();tabs();location.hash='today';route();window.scrollTo(0,0)};
+$('#peekBack').onclick=()=>window.__live.peekOff();
 tabs();route();
+{let bk='';try{bk=sessionStorage.getItem('crBack')||'';sessionStorage.removeItem('crBack')}catch(e){}if(bk&&role!=='client'&&S.files[bk]){curFile=bk;window.__live.load(bk);fTab='overview';location.hash='file';route()}}
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -1526,7 +1533,7 @@ let S=null,LOADED=null,SP={},LINKED={},snap={practice:'',pub:'',priv:{},meta:{},
 const qs=new URLSearchParams(location.search);
 let invite=qs.get('invite');
 try{if(invite)localStorage.setItem('cr-invite',invite);else invite=localStorage.getItem('cr-invite')}catch(e){}
-const L=window.__live={role:'client',S:null,loaded:()=>LOADED,save:()=>queue(),signOut,load:swap,invite:null,packetDone};
+const L=window.__live={role:'client',S:null,loaded:()=>LOADED,save:()=>{if(!PEEK)queue()},signOut,load:swap,invite:null,packetDone};
 
 sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recovery=true;showReset()}});
 
@@ -1619,10 +1626,13 @@ function swap(id){if(L.role!=='dr'||!id||id===LOADED||!SP[id])return;syncLoaded(
  Object.keys(S).forEach(k=>{if(!PRACTICE.includes(k))delete S[k]});Object.assign(S,defaults(),SP[id]);if(!S.quotes&&q){S.quotes=q;S.qv=qv}SP[id]=Object.assign(SP[id],pick(S,false));S.files[id].plans=SP[id];LOADED=id}
 
 /* ---------- saving ---------- */
-let tmr=null,saving=false,again=false;
+let tmr=null,saving=false,again=false,PEEK=null;
+/* Dr. Harriott looks at a client's Clarity Room exactly as they see it. Nothing done there is saved. */
+L.peekOn=async id=>{clearTimeout(tmr);tmr=null;await flush();swap(id);PEEK=id};
+L.peekOff=()=>{try{sessionStorage.setItem('crBack',PEEK||'')}catch(e){}history.replaceState(null,'',BASE+'#desk');location.reload()};
 function msg(t){const m=document.getElementById('crSave');if(m)m.textContent=t}
 function queue(){msg('Saving…');clearTimeout(tmr);tmr=setTimeout(flush,700)}
-async function flush(){if(saving){again=true;return}saving=true;
+async function flush(){if(PEEK)return;if(saving){again=true;return}saving=true;
  try{if(L.role==='dr')await flushStaff();else await flushClient();msg('Saved')}catch(e){msg('Not saved yet. Check your connection.');clearTimeout(tmr);tmr=setTimeout(flush,8000)}
  saving=false;if(again){again=false;flush()}}
 async function mergeSpace(id,cur){/* only the parts changed here are written; anything the other side changed is kept */
