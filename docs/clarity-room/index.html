@@ -893,12 +893,19 @@ const myAff=()=>affDaily(S.affSubj||['worth','anx','talk'],S.affirm||[],daySeed(
 
 /* voice typing: a "Speak" button under every writing box */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let srOn=null;
+function PUN(prev,x,base,one){let s=String(x||'').trim();if(!s)return prev;
+ [[/\s*\bnew paragraph\b\s*/gi,'\n\n'],[/\s*\bnew line\b\s*/gi,'\n'],[/\s*\bcomma\b/gi,','],[/\s*\bfull stop\b/gi,'.'],[/\s*\bquestion mark\b/gi,'?'],[/\s*\bexclamation (mark|point)\b/gi,'!'],[/\s*\bsemicolon\b/gi,';'],[/\s*\bcolon\b/gi,':'],[/\s*\bopen quote\b\s*/gi,' “'],[/\s*\bclose quote\b/gi,'”']].forEach(([a,b])=>{s=s.replace(a,b)});
+ s=s.replace(/\bi\b/g,'I').replace(/\bi'(m|ve|ll|d)\b/gi,(m,a)=>"I'"+a).replace(/([.!?]\s+|\n\s*)([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s+([,.!?;:])/g,'$1');
+ const before=(base+prev).replace(/[ \t]+$/,'');
+ if(!before||/[.!?\n]$/.test(before))s=s.charAt(0).toUpperCase()+s.slice(1);
+ if(!one&&!/[.!?,;:\n”]$/.test(s))s+=/^(what|why|how|when|where|who|which|whose|is|are|am|was|were|do|does|did|can|could|would|should|will|shall|may|might|have|has|had)\b/i.test(s.split(/[.!?]\s+/).pop())?'?':'.';
+ return prev+(prev&&!/\n$/.test(prev)&&!/^[,.!?;:\n]/.test(s)?' ':'')+s}
 function micify(root){(root||document).querySelectorAll('textarea:not([data-mic]),input:not([data-mic]):not([type]),input[type=text]:not([data-mic]),input[type=search]:not([data-mic])').forEach(ta=>{if(ta.closest('#crAuth')||ta.readOnly||ta.disabled||ta.id==='sgN'||ta.type==='hidden'){ta.dataset.mic=1;return}ta.dataset.mic=1;const one=ta.tagName==='INPUT';const lab=(ta.id&&document.querySelector('label[for="'+ta.id+'"]'))?document.querySelector('label[for="'+ta.id+'"]').textContent.trim():'';const b=document.createElement('button');b.type='button';b.className='mic'+(one?' mic1':'');b.innerHTML='🎙 Speak instead of typing';b.setAttribute('aria-label','Speak instead of typing'+(lab?': '+lab:''));const pe=ta.parentElement,host=(one&&pe&&pe.children.length>1&&/grid|flex/.test(getComputedStyle(pe).display))?pe:ta;host.after(b);
   b.onclick=()=>{if(!SR){let tip=b.nextElementSibling;if(!tip||!tip.classList.contains('mictip')){tip=document.createElement('p');tip.className='sm mictip';tip.textContent='Tap the microphone on your phone’s keyboard and speak. Your words will appear in the box.';b.after(tip)}ta.focus();return}
    if(srOn){srOn.stop();return}const r=new SR();r.lang=navigator.language||'en-US';r.continuous=true;r.interimResults=true;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
-   r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else tmp+=x}ta.value=base+fin+tmp;ta.dispatchEvent(new Event('input',{bubbles:true}))};
+   r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin=PUN(fin,x,base,one);else tmp+=x}ta.value=base+fin+(tmp?(fin?' ':'')+tmp:'');ta.dispatchEvent(new Event('input',{bubbles:true}))};
    r.onend=()=>{srOn=null;b.classList.remove('on');b.innerHTML='🎙 Speak instead of typing'};r.onerror=()=>r.onend();
-   srOn=r;b.classList.add('on');b.innerHTML='■ Listening… tap to stop';r.start()}})}
+   srOn=r;b.classList.add('on');b.innerHTML='■ Listening… tap to stop';if(!one&&!(b.nextElementSibling&&b.nextElementSibling.classList.contains('mictip'))){const tip=document.createElement('p');tip.className='sm mictip';tip.textContent='A pause ends a sentence. You can also say “comma”, “question mark” or “new line”.';b.after(tip)}r.start()}})}
 new MutationObserver(()=>micify()).observe(document.documentElement,{childList:true,subtree:true});
 
 /* tools */
