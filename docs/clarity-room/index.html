@@ -1174,7 +1174,7 @@ function renderFile(){const f=S.files[curFile];if(!f)return;const isM=f.id===win
  $('#fName').textContent=f.name;$('#fPeek').textContent='See '+f.name.split(' ')[0]+'\'s Clarity Room';$('#fSub').textContent=(f.demo?'Practice client · ':'')+f.status+' · '+att+' session'+(att===1?'':'s')+' attended';
  $('#fTabs').innerHTML=FT.map(([k,v])=>`<button data-ft="${k}" aria-pressed="${fTab===k}">${v}</button>`).join('');
  let h='';
- if(fTab==='overview'){h=`<div class="grid">${f.status&&/^New/.test(f.status)?`<div class="card" style="grid-column:1/-1;background:linear-gradient(160deg,var(--sky),var(--mist))"><h2>Ready for their Clarity Room?</h2><p>Welcome packet complete${f.booking?'. Intake booked for '+fmt(f.booking,{weekday:'long',day:'numeric',month:'long'})+' at '+new Date(f.booking).toLocaleTimeString('en-JM',{hour:'numeric',minute:'2-digit'}):''}. After the intake session, open their Clarity Room and they will get an email to create their password.</p><button id="openRoom">Open their Clarity Room</button></div>`:''}${f.portalOn?`<div class="card" style="grid-column:1/-1"><p style="margin:0"><b>Clarity Room open.</b> Login email sent to ${esc(f.email)} on ${fmt(f.portalOn,{day:'numeric',month:'long'})}.</p></div>`:''}<div class="card"><h2>Contact and schedule</h2><div class="kv">
+ if(fTab==='overview'){h=`<div class="grid">${f.status&&/^New/.test(f.status)?`<div class="card" style="grid-column:1/-1;background:linear-gradient(160deg,var(--sky),var(--mist))"><h2>Welcome packet complete</h2><p>${esc(f.name.split(' ')[0])} has finished the welcome packet${f.booking?' and booked the intake for '+fmt(f.booking,{weekday:'long',day:'numeric',month:'long'})+' at '+new Date(f.booking).toLocaleTimeString('en-JM',{hour:'numeric',minute:'2-digit'}):''}. Her answers are on the Intake tab and her signed forms are on the Documents tab. After the intake session, mark her as an active client.</p><button id="openRoom">Intake done: mark as active</button></div>`:''}${f.portalOn?`<div class="card" style="grid-column:1/-1"><p style="margin:0"><b>Clarity Room open.</b> Login email sent to ${esc(f.email)} on ${fmt(f.portalOn,{day:'numeric',month:'long'})}.</p></div>`:''}<div class="card"><h2>Contact and schedule</h2><div class="kv">
   <div><label for="oEmail">Email (their login)</label><input id="oEmail" type="email" value="${esc(f.email)}" placeholder="name@example.com"></div>
   <div><label for="oPhone">Phone</label><input id="oPhone" type="tel" value="${esc(f.phone)}" placeholder="876-"></div>
   <div><label for="oStart">First session</label><input id="oStart" type="date" value="${esc(f.start)}"></div>
@@ -1187,7 +1187,7 @@ function renderFile(){const f=S.files[curFile];if(!f)return;const isM=f.id===win
   <p class="sm" style="margin:0 0 4px">Intake questionnaire: <b>${esc(f.iq)}</b></p>
   <p class="sm" style="margin:0 0 4px">Forms: <b>${f.docs.filter(d=>d.s==='Signed'||d.s==='Completed').length} of ${f.docs.length} complete</b></p>
   <p class="sm" style="margin:0 0 4px">Safety plan: <b>${(isM?S.safetyOn:f.plans.safetyOn)?'On':'Off'}</b></p>
-  <p class="sm" style="margin:0 0 4px">Portal login: <b>${f.email?'Ready to invite once live':'Add an email address first'}</b></p>${f.fee?`<p class="sm" style="margin:0">Fee: <b>${esc(f.fee)}</b></p>`:''}</div>
+  <p class="sm" style="margin:0 0 4px">Clarity Room sign-in: <b>${window.__live.linked(f.id)?'Set up, can sign in':(f.email?'Not signed up yet':'Add an email address first')}</b></p>${f.fee?`<p class="sm" style="margin:0">Fee: <b>${esc(f.fee)}</b></p>`:''}</div>
   <div class="card"><h2>Open items <span class="priv">PRIVATE TO YOU</span></h2>${(f.open||[]).length?(f.open||[]).map((o,i)=>`<div class="pro"><span>${esc(o)}</span><button class="ghost" style="min-height:34px;padding:2px 12px;font-size:16px" data-od="${i}">Done</button></div>`).join(''):'<p class="sm">Nothing open.</p>'}
   <div class="addrow" style="margin-top:10px"><input id="oNew" placeholder="Add an open item"><button id="oAdd">Add</button></div></div></div>`}
  if(fTab==='intake'){h=`<div class="card"><h2>Intake <span class="priv">PRIVATE TO YOU</span></h2>
@@ -1255,7 +1255,7 @@ function renderFile(){const f=S.files[curFile];if(!f)return;const isM=f.id===win
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn};
  if(fTab==='plans')tpWire(f,isM);
  on('oSave',()=>{Object.assign(f,{email:fval('oEmail'),phone:fval('oPhone'),start:fval('oStart'),standing:fval('oStand'),status:$('#oStatus').value,prepaid:Math.max(0,+$('#oPre').value||0)});save();renderFile();$('#oMsg').textContent='Saved.'});
- on('openRoom',()=>{const em=emailPreview('login',f);sheet('Open their Clarity Room',`<p>This sends ${esc(f.name.split(' ')[0])} her login email:</p>${em}<div class="row" style="margin-top:14px"><button id="orGo">Send and open</button><button class="ghost" id="orNo">Not yet</button></div>`);$('#orNo').onclick=close;$('#orGo').onclick=()=>{f.status='Active';f.portalOn=today;f.open=(f.open||[]).filter(o=>!/Hold intake/.test(o));save();close();render();renderFile()}});
+ on('openRoom',()=>{f.status='Active';save();renderFile()});
  on('oAdd',()=>{const v=fval('oNew');if(!v)return;(f.open=f.open||[]).push(v);save();renderFile()});
  on('iqSend',()=>{f.iq='Sent';const d=f.docs.find(x=>x.t==='Intake questionnaire');if(d)d.s='Sent';save();renderFile()});
  on('inSave',()=>{INTAKE.forEach(([k])=>f.intake[k]=fval('in-'+k));save();$('#inMsg').textContent='Saved.'});
@@ -1653,6 +1653,7 @@ function swap(id){if(L.role!=='dr'||!id||id===LOADED||!SP[id])return;syncLoaded(
 /* ---------- saving ---------- */
 let tmr=null,saving=false,again=false,PEEK=null;
 /* Dr. Harriott looks at a client's Clarity Room exactly as they see it. Nothing done there is saved. */
+L.linked=id=>!!LINKED[id];
 L.peekOn=async id=>{clearTimeout(tmr);tmr=null;await flush();swap(id);PEEK=id};
 L.peekOff=()=>{try{sessionStorage.setItem('crBack',PEEK||'')}catch(e){}history.replaceState(null,'',BASE+'#desk');location.reload()};
 function msg(t){const m=document.getElementById('crSave');if(m)m.textContent=t}
