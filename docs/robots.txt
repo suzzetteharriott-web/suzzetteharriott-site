@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /clarity-room/
 Sitemap: https://suzzetteharriott.com/sitemap.xml
