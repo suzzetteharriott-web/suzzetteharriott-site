@@ -330,7 +330,7 @@ details.more summary{cursor:pointer;color:var(--blue);font-size:15px;font-weight
       <label>Pick a time</label>
       <div class="slots" id="slots"></div>
       <div class="row" style="margin-top:14px"><button id="book" disabled>Book this time</button><span class="sm" id="bookMsg"></span></div>
-      <p class="demo" style="margin-top:10px">Times shown are sample availability.</p>
+      <p class="sm" style="margin-top:10px">Dr. Harriott will confirm your time.</p>
     </div>
     <div class="card">
       <h2>Our commitment</h2>
@@ -1359,8 +1359,7 @@ function renderPacket(){const el=$('#pk');if(!curInv){curInv=S.invites.find(i=>!
  const pv=$('#pkPrev');if(pv)pv.onclick=()=>{collect();pkStep--;pkSave();renderPacket();scrollTo(0,0)};
  if(PK[pkStep]==='Release')document.querySelectorAll('input[name="relq"]').forEach(r=>r.onchange=()=>{$('#relBox').style.display=radioVal('relq')==='Yes'?'':'none'});
  if(QSET[PK[pkStep]]){qWire(QSET[PK[pkStep]],D)}
- if(PK[pkStep]==='How you have been'){const sb=()=>{$('#safeBox').innerHTML=(SAFE.some(([k])=>radioVal(k)==='Yes')||(+((document.querySelector('input[name="q-phq8"]:checked')||{}).value||0))>0)?`<div class="help" style="margin-top:12px"><p><b>Thank you for telling me. You don't have to carry this alone.</b></p><p style="margin:0 0 6px">Mental Health and Suicide Prevention Helpline, free, 24/7: <a href="tel:8886395433"><b>888-NEW-LIFE (888-639-5433)</b></a></p><p style="margin:0 0 6px">In danger right now: police <a href="tel:119"><b>119</b></a>, ambulance <a href="tel:110"><b>110</b></a></p><p class="sm" style="margin:0">Dr. Harriott will see your answer and reach out to you.</p></div>`:''};SAFE.forEach(([k])=>document.querySelectorAll(`input[name="${k}"]`).forEach(r=>r.onchange=sb));sb()}
- document.querySelectorAll('input[name="q-phq8"]').forEach(r=>r.addEventListener('change',()=>{const e=new Event('change');const x=document.querySelector('input[name="s1"]');sb()}));
+ if(PK[pkStep]==='How you have been'){const sb=()=>{$('#safeBox').innerHTML=(SAFE.some(([k])=>radioVal(k)==='Yes')||(+((document.querySelector('input[name="q-phq8"]:checked')||{}).value||0))>0)?`<div class="help" style="margin-top:12px"><p><b>Thank you for telling me. You don't have to carry this alone.</b></p><p style="margin:0 0 6px">Mental Health and Suicide Prevention Helpline, free, 24/7: <a href="tel:8886395433"><b>888-NEW-LIFE (888-639-5433)</b></a></p><p style="margin:0 0 6px">In danger right now: police <a href="tel:119"><b>119</b></a>, ambulance <a href="tel:110"><b>110</b></a></p><p class="sm" style="margin:0">Dr. Harriott will see your answer and reach out to you.</p></div>`:''};SAFE.forEach(([k])=>document.querySelectorAll(`input[name="${k}"]`).forEach(r=>r.onchange=sb));document.querySelectorAll('input[name="q-phq8"]').forEach(r=>r.addEventListener('change',sb));sb()}
  if(PK[pkStep]==='PrinciplesYou'){const f=$('#pyF');f.onchange=()=>{D.py=f.value;pkSave()}}
  if(PK[pkStep]==='Book')el.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{D.bk=b.dataset.bk;D.mode=$('#bkMode').value;pkSave();renderPacket()});
  $('#pkNext').onclick=()=>{collect();const err=check();if(err){$('#pkMsg').textContent=err;return}if(pkStep===PK.length-1){if(role!=='client'){$('#pkMsg').textContent='This is a preview. Only the client can finish their own welcome packet.';return}finishPacket();return}pkStep++;pkSave();renderPacket();scrollTo(0,0)};
@@ -1580,9 +1579,9 @@ async function loadStaff(){
   if(iv&&pk){iv.step=pk.step||0;if(pk.done){iv.done=true;iv.fileId=c.id}}
   f.plans=SP[c.id];S.files[c.id]=f;
   snap.meta[c.id]=J({name:c.name,email:c.email||'',status:c.status});
-  snap.priv[c.id]=dirty.has(c.id)?'':J(pv);
-  snap.space[c.id]=dirty.has(c.id)?'':J(spd)});
- snap.practice=dirtyPractice?'':J(pick(S,true));snap.pub=J(PU);
+  snap.priv[c.id]=J(pv);
+  snap.space[c.id]=J(spd)});
+ snap.practice=J(pick(Object.assign({},P,{invites:P.invites||[],auths:P.auths||[],letters:P.letters||[],sup:P.sup||[]}),true));snap.pub=J(PU);
  LOADED=(C.find(c=>c.user_id)||C[0]||{}).id||null;
  Object.assign(S,LOADED?SP[LOADED]:defaults());
  L.S=S;L.invite=invite_;
