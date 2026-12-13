@@ -1324,7 +1324,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(b
 $('#invBtn').onclick=()=>{const wk=Object.values(S.files).filter(f=>f.status==='Active').length;
  sheet('Invite new client',`<p class="sm">After someone emails you through your website, add them here. They get your welcome email with a private link to their welcome packet.</p>${wk>=30?'<p class="flag">You are at your weekly limit of about 30 clients.</p>':''}<label for="ivN">Full name</label><input id="ivN" autocomplete="off"><label for="ivE">Email address</label><input id="ivE" type="email" autocomplete="off"><div class="row" style="margin-top:14px"><button id="ivPrev">Preview the email</button></div><div id="ivOut"></div>`);
  $('#ivPrev').onclick=()=>{const name=$('#ivN').value.trim(),email=$('#ivE').value.trim();if(!name||!/@/.test(email)){$('#ivOut').innerHTML='<p class="sm">Add their name and a valid email.</p>';return}
-  $('#ivOut').innerHTML=emailPreview('welcome',{name,email})+'<div class="row" style="margin-top:12px"><button id="ivSend">Create invitation</button></div><p class="sm">Next you get their private link and a ready-to-send email from your own address.</p>';
+  $('#ivOut').innerHTML=window.__live.previewMail(name,email)+'<div class="row" style="margin-top:12px"><button id="ivSend">Create invitation</button></div><p class="sm">Next you get their private link and a ready-to-send email from your own address.</p>';
   $('#ivSend').onclick=async()=>{if(window.__live.invite){const b=$('#ivSend');b.disabled=true;b.textContent='Creating…';try{const r=await window.__live.invite(name,email);$('#ivOut').innerHTML=r.html;r.wire();renderInvites();renderDesk()}catch(err){b.disabled=false;b.textContent='Create invitation';$('#ivOut').insertAdjacentHTML('beforeend','<p class="flag">'+esc(err.message||'Could not create the invitation.')+'</p>')}return}S.invites.push({id:'iv'+Date.now(),name,email,sent:today,step:0,data:{}});save();close();renderInvites();renderDesk()}}};
 function pkSave(){if(curInv){curInv.step=pkStep;save()}}
 const YN=(id,txt,v)=>`<fieldset class="yn"><legend>${txt}</legend><div class="opts"><label><input type="radio" name="${id}" value="Yes" ${v==='Yes'?'checked':''}> Yes</label><label><input type="radio" name="${id}" value="No" ${v==='No'?'checked':''}> No</label></div></fieldset>`;
@@ -1666,6 +1666,10 @@ function swap(id){if(L.role!=='dr'||!id||id===LOADED||!SP[id])return;syncLoaded(
 let tmr=null,saving=false,again=false,PEEK=null;
 /* Dr. Harriott looks at a client's Clarity Room exactly as they see it. Nothing done there is saved. */
 L.linked=id=>!!LINKED[id];
+/* the preview shows exactly the email the client will get */
+L.previewMail=(name,email)=>{const e=email.toLowerCase(),n=name.toLowerCase(),ex=Object.values(S.files).find(f=>(f.email||'').toLowerCase()===e||(f.name||'').toLowerCase()===n);const first=name.split(' ')[0];
+ const note=ex?(LINKED[ex.id]?`<p class="flag" style="margin-top:10px">${esc(ex.name)} already has an account. They can sign in, or use "I forgot my password".</p>`:`<p class="sm" style="color:var(--ink);margin-top:10px"><b>${esc(first)} already has a file.</b> This invitation opens her existing Clarity Room, so she skips the welcome packet.</p>`):'';
+ return `<div class="card" style="margin-top:12px;font-size:17px"><p class="sm" style="margin:0 0 8px">From: contact@suzzetteharriott.com<br>To: ${esc(email)}<br>Subject: Welcome to The Clarity Room</p><div style="pointer-events:none">${htmlMail(first,BASE.replace(/index\.html$/,'')+'?invite=…',!!ex)}</div></div>${note}`};
 L.peekOn=async id=>{clearTimeout(tmr);tmr=null;await flush();swap(id);PEEK=id};
 L.peekOff=()=>{try{sessionStorage.setItem('crBack',PEEK||'')}catch(e){}history.replaceState(null,'',BASE+'#desk');location.reload()};
 function msg(t){const m=document.getElementById('crSave');if(m)m.textContent=t}
