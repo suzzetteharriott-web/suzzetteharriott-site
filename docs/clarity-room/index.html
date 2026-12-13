@@ -902,10 +902,15 @@ function PUN(prev,x,base,one){let s=String(x||'').trim();if(!s)return prev;
  return prev+(prev&&!/\n$/.test(prev)&&!/^[,.!?;:\n]/.test(s)?' ':'')+s}
 function micify(root){(root||document).querySelectorAll('textarea:not([data-mic]),input:not([data-mic]):not([type]),input[type=text]:not([data-mic]),input[type=search]:not([data-mic])').forEach(ta=>{if(ta.closest('#crAuth')||ta.readOnly||ta.disabled||ta.id==='sgN'||ta.type==='hidden'){ta.dataset.mic=1;return}ta.dataset.mic=1;const one=ta.tagName==='INPUT';const lab=(ta.id&&document.querySelector('label[for="'+ta.id+'"]'))?document.querySelector('label[for="'+ta.id+'"]').textContent.trim():'';const b=document.createElement('button');b.type='button';b.className='mic'+(one?' mic1':'');b.innerHTML='🎙 Speak instead of typing';b.setAttribute('aria-label','Speak instead of typing'+(lab?': '+lab:''));const pe=ta.parentElement,host=(one&&pe&&pe.children.length>1&&/grid|flex/.test(getComputedStyle(pe).display))?pe:ta;host.after(b);
   b.onclick=()=>{if(!SR){let tip=b.nextElementSibling;if(!tip||!tip.classList.contains('mictip')){tip=document.createElement('p');tip.className='sm mictip';tip.textContent='Tap the microphone on your phone’s keyboard and speak. Your words will appear in the box.';b.after(tip)}ta.focus();return}
-   if(srOn){srOn.stop();return}const r=new SR();r.lang=navigator.language||'en-US';r.continuous=true;r.interimResults=true;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
-   r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin=PUN(fin,x,base,one);else tmp+=x}ta.value=base+fin+(tmp?(fin?' ':'')+tmp:'');ta.dispatchEvent(new Event('input',{bubbles:true}))};
-   r.onend=()=>{srOn=null;b.classList.remove('on');b.innerHTML='🎙 Speak instead of typing'};r.onerror=()=>r.onend();
-   srOn=r;b.classList.add('on');b.innerHTML='■ Listening… tap to stop';if(!one&&!(b.nextElementSibling&&b.nextElementSibling.classList.contains('mictip'))){const tip=document.createElement('p');tip.className='sm mictip';tip.textContent='A pause ends a sentence. You can also say “comma”, “question mark” or “new line”.';b.after(tip)}r.start()}})}
+   if(srOn){const o=srOn;srOn=null;o.want=false;try{o.r.stop()}catch(x){}if(o.b===b)return}
+   const st={want:true,r:null,b};srOn=st;const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
+   const done=()=>{if(srOn===st)srOn=null;b.classList.remove('on');b.innerHTML='🎙 Speak instead of typing'};
+   let quick=0;const start=()=>{const r=new SR();st.r=r;const t0=Date.now();let got=false;r.lang=navigator.language||'en-US';r.continuous=false;r.interimResults=true;
+    r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;got=true;if(e.results[i].isFinal)fin=PUN(fin,x,base,one);else tmp+=x}ta.value=base+fin+(tmp?(fin?' ':'')+tmp:'');ta.dispatchEvent(new Event('input',{bubbles:true}))};
+    r.onerror=ev=>{if(/not-allowed|service-not-allowed|audio-capture/.test(ev.error))st.want=false};
+    r.onend=()=>{quick=(!got&&Date.now()-t0<1500)?quick+1:0;if(st.want&&srOn===st&&!one&&quick<3){try{start()}catch(x){done()}}else done()};
+    try{r.start()}catch(x){done()}};
+   b.classList.add('on');b.innerHTML='■ Listening… tap to stop';if(!one&&!(b.nextElementSibling&&b.nextElementSibling.classList.contains('mictip'))){const tip=document.createElement('p');tip.className='sm mictip';tip.textContent='A pause ends a sentence. You can also say “comma”, “question mark” or “new line”. Tap again to stop.';b.after(tip)}start()}})}
 new MutationObserver(()=>micify()).observe(document.documentElement,{childList:true,subtree:true});
 
 /* tools */
