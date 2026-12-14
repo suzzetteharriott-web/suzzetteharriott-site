@@ -1228,14 +1228,18 @@ function wireNextPrep(f){
  const file=$('#npFile'),draft=$('#npDraft'),msg=$('#npMsg');
  if(!file||!draft||!msg)return;
  const id=f.id;
- file.onchange=async()=>{const input=file.files&&file.files[0];if(!input)return;
-  if(!/\.(txt|md|csv|vtt|srt)$/i.test(input.name)||input.size>2*1024*1024){msg.textContent='Choose a supported text file under 2 MB. No file was uploaded.';file.value='';return}
-  try{const text=await input.text();if(curFile!==id||!draft.isConnected)return;draft.value=makeNextPrep(f,text);msg.textContent='Local file read. Review and edit these suggestions before saving.'}
-  catch(e){if(draft.isConnected)msg.textContent='Could not read this file. Try a plain-text export.'}
-  finally{file.value=''}
+ let revision=0;
+ const current=r=>revision===r&&curFile===id&&draft.isConnected;
+ draft.addEventListener('input',()=>{revision++;msg.textContent='Draft edited. Review before saving.'});
+ file.onchange=async()=>{const r=++revision,input=file.files&&file.files[0];if(!input)return;
+  file.value='';
+  if(!/\.(txt|md|csv|vtt|srt)$/i.test(input.name)||input.size>2*1024*1024){msg.textContent='Choose a supported text file no larger than 2 MB. No file was uploaded.';return}
+  msg.textContent='Reading locally…';
+  try{const text=await input.text();if(!current(r))return;draft.value=makeNextPrep(f,text);msg.textContent='Local file read. Review and edit these suggestions before saving.'}
+  catch(e){if(current(r))msg.textContent='Could not read this file. Try a plain-text export.'}
  };
- $('#npRefresh').onclick=()=>{draft.value=makeNextPrep(f);msg.textContent='Draft refreshed from recent notes. Not saved.'};
- $('#npSave').onclick=()=>{if(curFile!==id)return;const text=draft.value.trim();if(!text){msg.textContent='Enter a brief before saving.';return}f.nextPrep={text,saved:ymd(new Date())};save();msg.textContent='Brief submitted for private record saving.'};
+ $('#npRefresh').onclick=()=>{revision++;draft.value=makeNextPrep(f);msg.textContent='Draft refreshed from recent notes. Not saved.'};
+ $('#npSave').onclick=()=>{if(curFile!==id||!draft.isConnected)return;revision++;const text=draft.value.trim();if(!text){msg.textContent='Enter a brief before saving.';return}f.nextPrep={text,saved:ymd(new Date())};save();msg.textContent='Brief submitted for private record saving.'};
 }
 
 const USED=['Thought record','Inner dialogue','Psychoeducation','Values work','Grounding','Breathing','Role-play','Exposure steps','Behavioural activation','Mindfulness','Goal setting','Safety planning','Daily reset'];
