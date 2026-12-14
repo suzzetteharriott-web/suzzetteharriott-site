@@ -1177,6 +1177,51 @@ function tpWire(f,isM){const msg=t=>{const m=$('#tpMsg');if(m)m.textContent=t};l
   let fr=document.getElementById('tpFrame');if(fr)fr.remove();fr=document.createElement('iframe');fr.id='tpFrame';fr.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(fr);fr.srcdoc=doc;
   fr.onload=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}};
   msg('A print window is opening. Choose "Save as PDF", then Save. A copy is also listed in her Documents tab, dated '+long+'.')}}
+
+/* Private next-session planning; local text matching, not clinical AI or a risk screen. */
+const PREP_RULES=[
+ ['Safety and immediate wellbeing',/\bsuicid\w*|\bself[- ]harm\b|\bwant(?:s|ed)? to die\b|\bunsafe\b|\boverdose\b|\bsevere drowsiness\b|\bwalking straight\b/i,'Clarify current safety directly, including the timing and context of any concern. If risk or severe symptoms are current or unresolved, arrange appropriate urgent assessment; do not wait for the next routine session.'],
+ ['Sleep and daily rhythm',/\bsleep\b|\binsomnia\b|\bexhaust\w*|\brest\b|\benergy\b|\bfatigue\b/i,'How have your sleep, energy and routines changed? What has helped you rest, and what has made it difficult?'],
+ ['Physical wellbeing and care',/\bmedicat\w*|\bpsychiatr\w*|\bappetite\b|\bnutrition\b|\bmeals?\b|\bside effects?\b/i,'How have nourishment and physical wellbeing been? Are there concerns to discuss with your treating clinician?'],
+ ['Grief and loss',/\bgrief\b|\bbereave\w*|\bloss\b|\bdied\b|\bdeath\b|\bmourning\b/i,'What has felt particularly tender or difficult lately? What kind of support feels helpful?'],
+ ['Relationships and boundaries',/\brelationship\w*|\bboundar\w*|\bconflict\b|\bpartner\b|\bfriendship\b|\breciproc\w*|\btrust\b/i,'What has changed in the relationships we discussed? What need or boundary would you like to express more clearly?'],
+ ['Support and connection',/\blonel\w*|\bisolat\w*|\bsupport\b|\basking for help\b|\baccepting help\b|\bcaregiv\w*/i,'When have you felt supported? What makes asking for or receiving help easier or harder?'],
+ ['Self-worth and confidence',/\bself[- ]worth\b|\bself[- ]esteem\b|\bconfidence\b|\bperfection\w*|\bself[- ]crit\w*|\bperformance\b/i,'When did you notice self-criticism or pressure to prove yourself? What would a kinder response sound like?'],
+ ['Emotional regulation',/\banxiet\w*|\banxious\b|\boverwhelm\w*|\banger\b|\bpanic\b|\bstress\b|\bemotion\w*/i,'What situations brought up strong feelings? What did you notice in yourself and what helped you respond?'],
+ ['Work, identity and direction',/\bcareer\b|\bcreativ\w*|\bidentity\b|\bproject\b|\bworkload\b|\bambition\b|\bgoal\b|\bdecision\b/i,'Which commitments feel meaningful and manageable now? What could wait or be shared with someone else?']
+];
+function makeNextPrep(f,localText=''){
+ const recent=(f.notes||[]).slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))).slice(0,6);
+ const prior=recent.map(n=>[n.brought,n.obs,n.plan,...(n.used||[])].filter(Boolean).join(' ')).join('\n');
+ const context=[localText,prior,(f.threads||[]).join(' '),(f.tplan||{}).goals||'',(f.intake||{}).focus||''].join('\n');
+ const found=PREP_RULES.filter(x=>x[1].test(context));
+ const selected=found.slice(0,7);
+ const lines=['OPENING CHECK-IN','How have things been since we last spoke? What feels most important to discuss today?',''];
+ if(selected.length){lines.push('POSSIBLE AREAS TO EXPLORE (review against source; keyword matches can be historical, negated or about someone else)');selected.forEach(x=>lines.push(x[0]+': '+x[2]));lines.push('')}
+ lines.push('FOLLOW-UP','What has helped since our last session? What has been difficult to practise?','What is one realistic next step we can agree together?','');
+ const follow=recent.find(n=>n.plan&&/^Attended/.test(n.att||''));
+ if(follow)lines.push('Review previous agreed plan dated '+String(follow.d||'unknown')+' before the session.');
+ lines.push('Draft suggestions only. Review current context, safety, and relevance independently; absence of a match is not evidence of safety.');
+ return lines.join('\n');
+}
+function nextPrepCard(f){
+ const p=f.nextPrep||{},text=p.text||makeNextPrep(f);
+ return '<div class="card" style="margin-top:18px"><h2>Next-session preparation <span class="priv">PRIVATE TO YOU</span></h2><p class="sm">Automatically suggests questions from recent notes and a selected local text file. This is keyword-based decision support, not AI interpretation or a safety assessment. Review every suggestion.</p><label for="npFile">Read a local session transcript (.txt, .md, .csv, .vtt, .srt)</label><input id="npFile" type="file" accept=".txt,.md,.csv,.vtt,.srt,text/plain,text/markdown,text/csv,text/vtt"><p class="sm">Original file text stays in this browser session and is not uploaded or saved by this feature. Only the edited brief is saved when you choose Save brief. PDF, Word and audio are not supported here yet.</p><label for="npDraft">Draft questions and priorities</label><textarea id="npDraft" rows="15">'+esc(text)+'</textarea><div class="row" style="margin-top:12px"><button id="npSave">Save brief</button><button class="ghost" id="npRefresh">Refresh from recent notes</button></div><p class="sm" role="status" id="npMsg">'+(p.saved?'Last saved: '+esc(p.saved):'Not saved — review before saving.')+'</p></div>';
+}
+function wireNextPrep(f){
+ const file=$('#npFile'),draft=$('#npDraft'),msg=$('#npMsg');
+ if(!file||!draft||!msg)return;
+ const id=f.id;
+ file.onchange=async()=>{const input=file.files&&file.files[0];if(!input)return;
+  if(!/\.(txt|md|csv|vtt|srt)$/i.test(input.name)||input.size>2*1024*1024){msg.textContent='Choose a supported text file under 2 MB. No file was uploaded.';file.value='';return}
+  try{const text=await input.text();if(curFile!==id||!draft.isConnected)return;draft.value=makeNextPrep(f,text);msg.textContent='Local file read. Review and edit these suggestions before saving.'}
+  catch(e){if(draft.isConnected)msg.textContent='Could not read this file. Try a plain-text export.'}
+  finally{file.value=''}
+ };
+ $('#npRefresh').onclick=()=>{draft.value=makeNextPrep(f);msg.textContent='Draft refreshed from recent notes. Not saved.'};
+ $('#npSave').onclick=()=>{if(curFile!==id)return;const text=draft.value.trim();if(!text){msg.textContent='Enter a brief before saving.';return}f.nextPrep={text,saved:ymd(new Date())};save();msg.textContent='Brief submitted for private record saving.'};
+}
+
 const USED=['Thought record','Inner dialogue','Psychoeducation','Values work','Grounding','Breathing','Role-play','Exposure steps','Behavioural activation','Mindfulness','Goal setting','Safety planning','Daily reset'];
 document.addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(b){curFile=b.dataset.file;window.__live.load(curFile);fTab=b.dataset.ftab||'overview';location.hash='file';if(location.hash==='#file')renderFile()}const t=e.target.closest('[data-ft]');if(t){fTab=t.dataset.ft;renderFile()}});
 function fval(id){const el=$('#'+id);return el?el.value.trim():''}
@@ -1261,9 +1306,11 @@ function renderFile(){const f=S.files[curFile];if(!f)return;const isM=f.id===win
   h=`<div class="grid"><div class="card"><h2>Balance</h2><p class="big">${J(owed)}</p><p class="sm">Prepaid sessions remaining: <b>${f.prepaid||0}</b></p>
   <label for="bDesc">New invoice</label><input id="bDesc" value="Individual session"><label for="bAmt">Amount (J$)</label><input id="bAmt" type="number" value="20000" step="500"><button style="margin-top:10px" id="bAdd">Add invoice</button></div>
   <div class="card"><h2>Invoices</h2>${inv.length?`<table class="inv stack"><thead><tr><th>Date</th><th>For</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>${inv.slice().reverse().map(x=>`<tr><td>${fmt(x.d,{day:'numeric',month:'short'})}</td><td>${esc(x.desc)}</td><td class="n">${J(x.amt)}</td><td>${x.paid?'<span class="paid">Paid</span>':'<span class="owed">Due</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="sm">No invoices yet.</p>'}</div></div>`}
+ if(fTab==='notes')h+=nextPrepCard(f);
  $('#fBody').innerHTML=h;
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.onclick=fn};
  if(fTab==='plans')tpWire(f,isM);
+ if(fTab==='notes')wireNextPrep(f);
  on('oSave',()=>{Object.assign(f,{email:fval('oEmail'),phone:fval('oPhone'),start:fval('oStart'),standing:fval('oStand'),status:$('#oStatus').value,prepaid:Math.max(0,+$('#oPre').value||0)});save();renderFile();$('#oMsg').textContent='Saved.'});
  on('openRoom',()=>{f.status='Active';save();renderFile()});
  on('oAdd',()=>{const v=fval('oNew');if(!v)return;(f.open=f.open||[]).push(v);save();renderFile()});
