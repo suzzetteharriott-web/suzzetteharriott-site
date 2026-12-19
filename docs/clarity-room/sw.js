@@ -1,6 +1,6 @@
 /* The Clarity Room: keeps only the app's look (page, fonts, icons, photos) on the phone so it opens fast.
    It never stores client information: anything from the secure database always comes fresh from the network. */
-const V='clarity-live-11';
+const V='clarity-live-12';
 const SHELL=['./','./index.html','./manifest.webmanifest','./app/icon-192.png','./app/icon-512.png','./app/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
