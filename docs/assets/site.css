@@ -866,6 +866,7 @@ a:focus-visible {
 /* Always-visible private client login: separate from the collapsible public navigation. */
 .client-access {
     background: var(--ink-navy);
+    padding: 0.35rem 0;
 }
 .site-header .client-access .wrap {
     justify-content: flex-end;
@@ -876,15 +877,14 @@ a:focus-visible {
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    padding: 0.45rem 0.85rem;
-    color: var(--white);
+    padding: 0.45rem 1.1rem;
+    color: var(--ink-navy);
+    background: #a5e9e5;
+    border-radius: 7px;
     text-decoration: none;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 600;
+    text-align: center;
 }
-.client-login:hover { color: var(--white); text-decoration: underline; }
-.client-login:focus-visible { outline: 2px solid var(--white); outline-offset: -3px; border-radius: 4px; }
-@media (max-width: 1100px) {
-    .site-header .client-access .wrap { justify-content: center; }
-    .client-login { width: 100%; }
-}
+.client-login:hover { color: var(--ink-navy); background: #c0f0ed; text-decoration: underline; }
+.client-login:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
