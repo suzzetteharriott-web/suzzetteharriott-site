@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const fromHtml=process.argv[2]||require('node:path').resolve(__dirname,'../docs/clarity-room/index.html');
+let script=fs.readFileSync(fromHtml,'utf8');
+if(script.includes('<html')){const i=script.indexOf('<script>/* The Clarity Room: secure sign-in');script=script.slice(i+8,script.indexOf('</script>',i));}
+script=script.replace('\nstartAuth();\n})();','\nenter=async()=>{state.entered++}; globalThis.test={startAuth,showSignIn,showForgot,showEmailCode,showRequestEmail,showReset,marker:()=>recoveryUser};\n})();');
+assert(script.includes('globalThis.test='));
+function mount(opts={}){
+ const nodes=new Map(),calls=[],state={entered:0,session:opts.session||null,verifyFail:false,requestFail:false},store=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}};
+ const sessionStorage=store();if(opts.marker)sessionStorage.setItem('cr-recovery-user',opts.marker);
+ const localStorage=store();if(opts.invite)localStorage.setItem('cr-invite',opts.invite);
+ const el=()=>({value:'',textContent:'',disabled:false,focus(){},setAttribute(){},appendChild(x){nodes.set('err',x)}});
+ const body=el();let html='';Object.defineProperty(body,'innerHTML',{get(){return html},set(h){html=h;nodes.clear();nodes.set('crBody',body);for(const m of h.matchAll(/<[^>]+ id="([^"]+)"[^>]*>/g)){let n=el(),val=m[0].match(/\bvalue="([^"]*)"/);if(val)n.value=val[1];nodes.set(m[1],n)}}});
+ body.querySelector=(s)=>s==='.cr-err'?nodes.get('err')||null:s.startsWith('#')?nodes.get(s.slice(1))||null:[...nodes.values()][1];nodes.set('crBody',body);
+ let listener;const blank=async()=>({data:{session:state.session},error:null});
+ const auth={onAuthStateChange(fn){listener=fn},getSession:blank,resetPasswordForEmail:async(email,options)=>{calls.push(['request',email,options]);return {error:state.requestFail?{message:'Network failed'}:null}},resend:async(arg)=>{calls.push(['resend',arg]);return {error:state.requestFail?{message:'Network failed'}:null}},verifyOtp:async(arg)=>{calls.push(['verify',arg]);if(state.verifyFail)return {data:null,error:{message:'Token expired'}};state.session={user:{id:'test-user'}};if(arg.type==='recovery')listener('PASSWORD_RECOVERY',state.session);return {data:{session:state.session},error:null}},updateUser:async(arg)=>{calls.push(['update',arg]);return {error:null}},signOut:async()=>{calls.push(['sign-out']);state.session=null;listener('SIGNED_OUT',null);return {error:null}},signInWithPassword:async()=>{state.session={user:{id:'test-user'}};return {error:null}}};
+ const location={origin:'https://example.invalid',pathname:'/clarity-room/',hash:opts.hash||'',search:opts.search||'',replace(){}};
+ const history={replaceState(_,_2,url){const u=new URL(url);location.hash=u.hash;location.search=u.search}};
+ const ctx={document:{addEventListener(){},getElementById:id=>nodes.get(id),createElement:el},URL,URLSearchParams,location,history,localStorage,sessionStorage,supabase:{createClient:()=>({auth})},window:{},state,setTimeout:()=>0,addEventListener(){},console};
+ vm.createContext(ctx);vm.runInContext(script,ctx);
+ const test=ctx.test;
+ return {state,calls,test,body,localStorage,sessionStorage,listener,loc:location,node:(id)=>nodes.get(id),text:()=>body.innerHTML,err:()=>nodes.get('err')?.textContent,click:async(id)=>nodes.get(id).onclick(),submit:async(id)=>nodes.get(id).onsubmit({preventDefault(){}})}
+}
+(async()=>{
+ let a=mount();await a.test.startAuth();assert.match(a.text(),/Welcome back/);await a.click('inForgot');assert.match(a.text(),/Reset your password/);
+ a.node('fgE').value='invalid';await a.submit('fFg');assert.equal(a.calls.length,0);assert.match(a.err(),/email address/);
+ a.node('fgE').value='client@example.invalid';await a.submit('fFg');assert.equal(a.calls[0][0],'request');assert.match(a.text(),/Verify your password reset/);assert.match(a.text(),/link instead/);
+ await a.click('otpResend');assert.equal(a.calls.length,1);assert.match(a.err(),/one minute/);
+ a.state.verifyFail=true;a.node('otpCode').value='123456';await a.submit('fOtp');assert.match(a.err(),/incorrect, expired or already used/);assert.equal(a.state.entered,0);assert.equal(a.test.marker(),null);
+ a.state.verifyFail=false;await a.submit('fOtp');assert.equal(a.calls.at(-1)[1].type,'recovery');assert.match(a.text(),/Choose a new password/);assert.equal(a.test.marker(),'test-user');
+ a.node('rsP').value='Test-only-long-password';a.node('rsP2').value='mismatch';await a.submit('fRs');assert.match(a.err(),/do not match/);
+ a.node('rsP2').value='Test-only-long-password';await a.submit('fRs');assert.equal(a.calls.at(-1)[0],'update');assert.equal(a.state.entered,1);assert.equal(a.test.marker(),null);
+ let c=mount();c.test.showRequestEmail('confirmation','client@example.invalid');await c.submit('fFg');assert.equal(c.calls[0][1].type,'signup');assert.match(c.text(),/Confirm your email/);c.node('otpCode').value='123456';await c.submit('fOtp');assert.equal(c.calls.at(-1)[1].type,'email');assert.equal(c.state.entered,1);
+ let d=mount({search:'?reset=1',session:{user:{id:'different-signed-in-user'}}});await d.test.startAuth();assert.match(d.text(),/Verify your password reset/);assert.equal(d.test.marker(),null);
+ let e=mount({search:'?password-recovery=1',session:{user:{id:'test-user'}},marker:'test-user'});await e.test.startAuth();assert.match(e.text(),/Choose a new password/);
+ e.state.session={user:{id:'different-user'}};e.node('rsP').value=e.node('rsP2').value='Test-only-password';await e.submit('fRs');assert.match(e.text(),/Reset your password/);assert.equal(e.calls.filter(c=>c[0]==='update').length,0);
+ let f=mount({search:'?reset=1',hash:'#error=access_denied&error_code=otp_expired',session:{user:{id:'test-user'}}});await f.test.startAuth();assert.match(f.text(),/no longer valid/);assert.equal(f.state.entered,0);
+ let g=mount({search:'?reset=1',session:{user:{id:'test-user'}},hash:'#type=recovery&access_token=test'});g.listener('PASSWORD_RECOVERY',g.state.session);await g.test.startAuth();assert.match(g.text(),/Choose a new password/);
+ let h=mount({search:'?recover=code'});await h.test.startAuth();assert.match(h.text(),/Verify your password reset/);
+ let i=mount({search:'?confirm=code'});await i.test.startAuth();assert.match(i.text(),/Confirm your email/);
+ let j=mount();j.state.requestFail=true;j.test.showForgot('client@example.invalid');await j.submit('fFg');assert.match(j.err(),/could not connect/i);assert.equal(j.node('fgGo').disabled,false);
+ console.log('PASS: sign-in, request, cooldown, invalid code, verified reset, password match, same-session check, signup confirmation, stale link, old valid link, code entry links, and network retry.');
+})().catch(e=>{console.error(e);process.exit(1)});
