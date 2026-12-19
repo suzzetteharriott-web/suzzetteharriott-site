@@ -1599,11 +1599,12 @@ const body=()=>document.getElementById('crBody');
 function view(html,focusSel){body().innerHTML=html;const f=body().querySelector(focusSel||'input,button');if(f)setTimeout(()=>f.focus(),30)}
 function err(m){const e=body().querySelector('.cr-err')||Object.assign(document.createElement('p'),{className:'cr-err'});e.setAttribute('role','alert');e.textContent=m;body().appendChild(e)}
 function busy(b,on,txt){b.disabled=on;if(txt)b.textContent=txt}
-const friendly=m=>{m=String(m||'');if(/Invalid login/i.test(m))return 'That email and password do not match. Please try again, or reset your password.';if(/Email not confirmed/i.test(m))return 'Please open the confirmation link we emailed you first.';if(/already registered/i.test(m))return 'There is already an account with this email. Please sign in instead.';if(/Password should be/i.test(m))return 'Please choose a password with at least 8 characters.';if(/rate limit|too many/i.test(m))return 'Too many tries. Please wait a few minutes and try again.';if(/fetch|network/i.test(m))return 'We could not connect. Please check your internet and try again.';return m||'Something went wrong. Please try again.'};
+const friendly=m=>{m=String(m||'');if(/Invalid login/i.test(m))return 'That email and password do not match. Please try again, or reset your password.';if(/Email not confirmed/i.test(m))return 'Please open the confirmation link we emailed you first.';if(/already registered/i.test(m))return 'There is already an account with this email. Please sign in instead.';if(/password (?:should|must) be at least \d+ characters/i.test(m))return m;if(/rate limit|too many/i.test(m))return 'Too many tries. Please wait a few minutes and try again.';if(/fetch|network/i.test(m))return 'We could not connect. Please check your internet and try again.';return m||'Something went wrong. Please try again.'};
 
 function recoveryMarker(session){recoveryUser=session?.user?.id||null;inMemoryVerified=recoveryUser?{user:recoveryUser,sid:sessionIdentity(session)}:null;writeRecovery(RECOVERY_VERIFIED,inMemoryVerified);try{if(recoveryUser)sessionStorage.setItem('cr-recovery-user',recoveryUser);else sessionStorage.removeItem('cr-recovery-user')}catch(e){}if(session?.user?.email)rememberRecovery(session.user.email)}
 function emailOK(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
 function authError(e){return friendly(e?.message||String(e||''))}
+function isSamePassword(e){return e?.code==='same_password'||(!e?.code&&/^new password should be different from (?:the )?old password\.?$/i.test(String(e?.message||'').trim()))}
 function codeError(e){return /rate.limit|too many|fetch|network/i.test(e?.message||'')?authError(e):'That code is incorrect, expired or already used. Please check the latest email or request another one.'}
 function redirectFor(mode){return mode==='recovery'?BASE+'?reset=1':BASE+(invite?'?invite='+encodeURIComponent(invite):'')}
 async function requestEmail(mode,email){
@@ -1679,7 +1680,7 @@ function showReset(){
   if(p.length<8){err('Please use at least 8 characters.');return}if(p!==p2){err('The two passwords do not match.');return}
   busy(b,true,'Saving…');
   try{const {data,error:sessionError}=await sb.auth.getSession();if(sessionError||!data?.session||!verifiedRecovery(data.session)){recoveryMarker(null);showForgot('','Your reset session has expired. Please request a new email.');return}
-   const {error}=await sb.auth.updateUser({password:p});const keepingCurrent=error?.code==='same_password';if(error&&!keepingCurrent){err(authError(error));return}
+   const {error}=await sb.auth.updateUser({password:p});const keepingCurrent=isSamePassword(error);if(error&&!keepingCurrent){err(authError(error));return}
    const address=data.session.user.email||pendingRecovery()?.email||'';const notice=keepingCurrent?'Your current password has been kept. Sign in with that password.':'Your new password was saved. Sign in with your new password.';const title=keepingCurrent?'Your current password has been kept':'Your new password was saved';clearRecovery();const done=async()=>{try{const signedOut=await sb.auth.signOut({scope:'local'});if(signedOut.error)throw signedOut.error;showSignIn(notice,address)}catch(e){view(`<h1>${esc(title)}</h1><p>We could not close the recovery session yet. Use the button to return to sign in with your password.</p><button class="cr-btn" id="rsReturn">Return to sign in</button>`);document.getElementById('rsReturn').onclick=done}};await done()
   }catch(x){err(authError(x))}finally{busy(b,false,'Save my password')}
  }
