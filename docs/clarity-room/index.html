@@ -1576,6 +1576,17 @@ const fileDefaults=()=>({phone:'',start:'',standing:'',prepaid:0,iq:'',intake:{}
 
 let S=null,LOADED=null,SP={},LINKED={},snap={practice:'',pub:'',priv:{},meta:{},space:{}},me=null,myClient=null,recoveryUser=null;
 try{recoveryUser=sessionStorage.getItem('cr-recovery-user')}catch(e){}
+const RECOVERY_INTENT='cr-recovery-intent-v2',RECOVERY_VERIFIED='cr-recovery-verified-v2';
+let inMemoryIntent=null,inMemoryVerified=null;
+function storedRecovery(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+function writeRecovery(key,value){try{if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key)}catch(e){}}
+function normalEmail(v){return String(v||'').trim().toLowerCase()}
+function rememberRecovery(email){if(!emailOK(email))return;inMemoryIntent={email:normalEmail(email),at:Date.now()};writeRecovery(RECOVERY_INTENT,inMemoryIntent)}
+function pendingRecovery(email=''){const p=storedRecovery(RECOVERY_INTENT)||inMemoryIntent;if(!p||!p.email||Date.now()-p.at>86400000)return null;return !email||normalEmail(email)===p.email?p:null}
+function sessionIdentity(session){try{const body=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(body)).session_id||null}catch(e){return null}}
+function verifiedRecovery(session){if(!session?.user?.id)return false;const v=storedRecovery(RECOVERY_VERIFIED)||inMemoryVerified;const sid=sessionIdentity(session);if(v&&v.user===session.user.id&&v.sid&&sid===v.sid)return true;return recoveryUser===session.user.id&&(!v||!v.sid||v.sid===sid)}
+function clearRecovery(){recoveryMarker(null);inMemoryIntent=null;writeRecovery(RECOVERY_INTENT,null)}
+
 const qs=new URLSearchParams(location.search);
 let invite=qs.get('invite');
 try{if(invite)localStorage.setItem('cr-invite',invite);else invite=localStorage.getItem('cr-invite')}catch(e){}
@@ -1590,17 +1601,17 @@ function err(m){const e=body().querySelector('.cr-err')||Object.assign(document.
 function busy(b,on,txt){b.disabled=on;if(txt)b.textContent=txt}
 const friendly=m=>{m=String(m||'');if(/Invalid login/i.test(m))return 'That email and password do not match. Please try again, or reset your password.';if(/Email not confirmed/i.test(m))return 'Please open the confirmation link we emailed you first.';if(/already registered/i.test(m))return 'There is already an account with this email. Please sign in instead.';if(/Password should be/i.test(m))return 'Please choose a password with at least 8 characters.';if(/rate limit|too many/i.test(m))return 'Too many tries. Please wait a few minutes and try again.';if(/fetch|network/i.test(m))return 'We could not connect. Please check your internet and try again.';return m||'Something went wrong. Please try again.'};
 
-function recoveryMarker(session){recoveryUser=session?.user?.id||null;try{if(recoveryUser)sessionStorage.setItem('cr-recovery-user',recoveryUser);else sessionStorage.removeItem('cr-recovery-user')}catch(e){}}
+function recoveryMarker(session){recoveryUser=session?.user?.id||null;inMemoryVerified=recoveryUser?{user:recoveryUser,sid:sessionIdentity(session)}:null;writeRecovery(RECOVERY_VERIFIED,inMemoryVerified);try{if(recoveryUser)sessionStorage.setItem('cr-recovery-user',recoveryUser);else sessionStorage.removeItem('cr-recovery-user')}catch(e){}if(session?.user?.email)rememberRecovery(session.user.email)}
 function emailOK(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
 function authError(e){return friendly(e?.message||String(e||''))}
 function codeError(e){return /rate.limit|too many|fetch|network/i.test(e?.message||'')?authError(e):'That code is incorrect, expired or already used. Please check the latest email or request another one.'}
 function redirectFor(mode){return mode==='recovery'?BASE+'?reset=1':BASE+(invite?'?invite='+encodeURIComponent(invite):'')}
 async function requestEmail(mode,email){
- if(mode==='recovery')return await sb.auth.resetPasswordForEmail(email,{redirectTo:redirectFor(mode)});
+ if(mode==='recovery'){rememberRecovery(email);const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirectFor(mode)});if(r.error){inMemoryIntent=null;writeRecovery(RECOVERY_INTENT,null)}return r;}
  return await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:redirectFor(mode)}});
 }
 function showSignIn(note='',email=''){
- view(`<h1>Welcome back</h1>${note?`<p class="cr-ok">${esc(note)}</p>`:''}<form id="fIn" novalidate><label for="inE">Email</label><input id="inE" type="email" autocomplete="email" value="${esc(email)}" required><label for="inP">Password</label><input id="inP" type="password" autocomplete="current-password" required><button class="cr-btn" id="inGo">Sign in</button></form><button class="cr-link" id="inForgot" type="button">I forgot my password</button><br><button class="cr-link" id="inConfirm" type="button">Confirm my email</button><br><button class="cr-link" id="inNew" type="button">I am new and have an invitation</button>`,email?'#inP':'#inE');
+ history.replaceState(null,'',BASE);view(`<h1>Welcome back</h1>${note?`<p class="cr-ok">${esc(note)}</p>`:''}<form id="fIn" novalidate><label for="inE">Email</label><input id="inE" type="email" autocomplete="email" value="${esc(email)}" required><label for="inP">Password</label><input id="inP" type="password" autocomplete="current-password" required><button class="cr-btn" id="inGo">Sign in</button></form><button class="cr-link" id="inForgot" type="button">I forgot my password</button><br><button class="cr-link" id="inConfirm" type="button">Confirm my email</button><br><button class="cr-link" id="inNew" type="button">I am new and have an invitation</button>`,email?'#inP':'#inE');
  document.getElementById('inNew').onclick=()=>showCode();
  document.getElementById('inForgot').onclick=()=>showForgot(document.getElementById('inE').value.trim());
  document.getElementById('inConfirm').onclick=()=>showRequestEmail('confirmation',document.getElementById('inE').value.trim());
@@ -1608,7 +1619,7 @@ function showSignIn(note='',email=''){
   e.preventDefault();const b=document.getElementById('inGo'),em=document.getElementById('inE').value.trim(),pw=document.getElementById('inP').value;
   if(!emailOK(em)||!pw){err('Please enter your email and password.');return}
   busy(b,true,'Signing in…');
-  try{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){if(error.code==='email_not_confirmed'||/Email not confirmed/i.test(error.message)){showRequestEmail('confirmation',em,'Please confirm your email before signing in.');return}err(authError(error));return}recoveryMarker(null);await enter()}
+  try{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){if(error.code==='email_not_confirmed'||/Email not confirmed/i.test(error.message)){showRequestEmail('confirmation',em,'Please confirm your email before signing in.');return}err(authError(error));return}clearRecovery();await enter()}
   catch(x){err(authError(x))}finally{busy(b,false,'Sign in')}
  }
 }
@@ -1631,7 +1642,8 @@ function showRequestEmail(mode,email='',note=''){
 }
 function showEmailCode(mode,email='',note='',sentAt=0){
  const reset=mode==='recovery';
- view(`<h1>${reset?'Verify your password reset':'Confirm your email'}</h1>${note?`<p class="cr-ok" role="status">${esc(note)}</p>`:''}<p>Enter the verification code from your email. If your email contains a link instead, open that link. Never share your verification code or password.</p><form id="fOtp" novalidate><label for="otpEmail">Email</label><input id="otpEmail" type="email" autocomplete="email" required value="${esc(email)}"><label for="otpCode">Verification code</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]{6,10}" spellcheck="false" required><button class="cr-btn" id="otpGo">Verify code</button></form><button class="cr-link" type="button" id="otpResend">Send a new email</button><br><button class="cr-link" type="button" id="otpBack">Back to sign in</button>`,email?'#otpCode':'#otpEmail');
+ if(reset){if(emailOK(email))rememberRecovery(email);history.replaceState(null,'',BASE+'?recover=code')}
+ view(`<h1>${reset?'Verify your password reset':'Confirm your email'}</h1>${note?`<p class="cr-ok" role="status">${esc(note)}</p>`:''}<p>${reset?'Step 1 of 2: enter the verification code from your password-reset email. After verification, you will choose a new password.':'Enter your email confirmation code.'} If your email contains a link instead, open that link. Never share your verification code or password.</p><form id="fOtp" novalidate><label for="otpEmail">Email</label><input id="otpEmail" type="email" autocomplete="email" required value="${esc(email)}"><label for="otpCode">Verification code</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]{6,10}" spellcheck="false" required><button class="cr-btn" id="otpGo">${reset?'Verify code and choose new password':'Verify email code'}</button></form><button class="cr-link" type="button" id="otpResend">Send a new email</button><br><button class="cr-link" type="button" id="otpBack">Back to sign in</button>`,email?'#otpCode':'#otpEmail');
  const code=document.getElementById('otpCode'),em=document.getElementById('otpEmail');
  document.getElementById('otpBack').onclick=()=>showSignIn('',em.value.trim());
  const resend=document.getElementById('otpResend');
@@ -1646,28 +1658,29 @@ function showEmailCode(mode,email='',note='',sentAt=0){
   e.preventDefault();const b=document.getElementById('otpGo'),address=em.value.trim(),token=code.value.replace(/\s/g,'');
   if(!emailOK(address)){err('Please enter your email address.');return}
   if(!/^\d{6,10}$/.test(token)){err('Please enter the numeric verification code from your email.');return}
-  busy(b,true,'Verifying…');
+  const isRecovery=reset||!!pendingRecovery(address);if(isRecovery){rememberRecovery(address);history.replaceState(null,'',BASE+'?recover=code')}busy(b,true,'Verifying…');
   try{
-   const {data,error}=await sb.auth.verifyOtp({email:address,token,type:reset?'recovery':'email'});
+   const {data,error}=await sb.auth.verifyOtp({email:address,token,type:isRecovery?'recovery':'email'});
    if(error){err(codeError(error));return}
    if(!data?.session?.user?.id){err('We could not establish a secure session. Please request a new email.');return}
-   if(reset){recoveryMarker(data.session);history.replaceState(null,'',BASE+'?password-recovery=1');showReset()}
-   else{recoveryMarker(null);await enter()}
-  }catch(x){err(authError(x))}finally{busy(b,false,'Verify code')}
+   if(isRecovery){recoveryMarker(data.session);history.replaceState(null,'',BASE+'?password-recovery=1');showReset()}
+   else{await enter()}
+  }catch(x){err(authError(x))}finally{busy(b,false,reset?'Verify code and choose new password':'Verify email code')}
  }
 }
 function showReset(){
  if(!body())return;
  if(!recoveryUser){showForgot('','For your security, please request a new password-reset email.');return}
- view(`<h1>Choose a new password</h1><form id="fRs" novalidate><label for="rsP">New password (at least 8 characters)</label><input id="rsP" type="password" autocomplete="new-password" required><label for="rsP2">Type it again</label><input id="rsP2" type="password" autocomplete="new-password" required><button class="cr-btn" id="rsGo">Save my new password</button></form><button class="cr-link" type="button" id="rsCancel">Cancel and return to sign in</button>`,'#rsP');
- document.getElementById('rsCancel').onclick=async()=>{try{await sb.auth.signOut({scope:'local'})}catch(e){}recoveryMarker(null);history.replaceState(null,'',BASE);showSignIn()};
+ const au=document.getElementById('crAuth'),shell=document.getElementById('crShell');if(au)au.hidden=false;if(shell)shell.hidden=true;history.replaceState(null,'',BASE+'?password-recovery=1');
+ view(`<h1>Choose a new password</h1><p class="cr-ok" role="status">Code verified. Step 2 of 2: create and save your new password. You will use it every time you sign in.</p><form id="fRs" novalidate><label for="rsP">New password (at least 8 characters)</label><input id="rsP" type="password" autocomplete="new-password" required><label for="rsP2">Type it again</label><input id="rsP2" type="password" autocomplete="new-password" required><button class="cr-btn" id="rsGo">Save my new password</button></form><button class="cr-link" type="button" id="rsCancel">Cancel and return to sign in</button>`,'#rsP');
+ document.getElementById('rsCancel').onclick=async()=>{try{const r=await sb.auth.signOut({scope:'local'});if(r.error)throw r.error;clearRecovery();showSignIn()}catch(e){err(authError(e))}};
  document.getElementById('fRs').onsubmit=async e=>{
   e.preventDefault();const p=document.getElementById('rsP').value,p2=document.getElementById('rsP2').value,b=document.getElementById('rsGo');
   if(p.length<8){err('Please use at least 8 characters.');return}if(p!==p2){err('The two passwords do not match.');return}
   busy(b,true,'Saving…');
-  try{const {data,error:sessionError}=await sb.auth.getSession();if(sessionError||!data?.session||data.session.user.id!==recoveryUser){recoveryMarker(null);showForgot('','Your reset session has expired. Please request a new email.');return}
+  try{const {data,error:sessionError}=await sb.auth.getSession();if(sessionError||!data?.session||!verifiedRecovery(data.session)){recoveryMarker(null);showForgot('','Your reset session has expired. Please request a new email.');return}
    const {error}=await sb.auth.updateUser({password:p});if(error){err(authError(error));return}
-   recoveryMarker(null);history.replaceState(null,'',BASE);await enter()
+   const address=data.session.user.email||pendingRecovery()?.email||'';clearRecovery();const done=async()=>{try{const signedOut=await sb.auth.signOut({scope:'local'});if(signedOut.error)throw signedOut.error;showSignIn('Your new password was saved. Sign in with your new password.',address)}catch(e){view('<h1>Your new password was saved</h1><p>We could not close the recovery session yet. Use the button to return to sign in with your new password.</p><button class="cr-btn" id="rsReturn">Return to sign in</button>');document.getElementById('rsReturn').onclick=done}};await done()
   }catch(x){err(authError(x))}finally{busy(b,false,'Save my new password')}
  }
 }
@@ -1693,6 +1706,7 @@ function forgetInvite(){invite=null;try{localStorage.removeItem('cr-invite')}cat
 
 /* ---------- loading ---------- */
 async function enter(){try{
+ const current=await sb.auth.getSession(),session=current.data?.session;if(session&&!current.error){if(verifiedRecovery(session)){recoveryMarker(session);showReset();return}const intent=pendingRecovery(session.user.email);if(intent){showEmailCode('recovery',intent.email,'Complete the password reset before opening your room.');return}}
  const {data:{user}}=await sb.auth.getUser();if(!user){showSignIn();return}me=user;
  let inviteIssue='';
  if(invite){const {error}=await sb.rpc('redeem_invite',{p_code:invite});forgetInvite();if(error&&!/already been used|already linked/i.test(error.message))inviteIssue=error.message}
@@ -1814,7 +1828,7 @@ function bootApp(){document.getElementById('crAuth').hidden=true;document.getEle
  history.replaceState(null,'',BASE+(L.role==='client'?('#today'):'#desk'));
  const s=document.createElement('script');s.textContent=document.getElementById('crApp').textContent;document.body.appendChild(s);
  if(L.role==='dr'){const iv=S.invites;}}
-async function signOut(){const btn=document.getElementById('crOut');if(btn)btn.disabled=true;try{const saved=await saveNow();if(!saved&&!confirm('Your latest changes could not be saved. Sign out anyway?'))return;const r=await sb.auth.signOut();if(r.error)throw r.error;recoveryMarker(null);forgetInvite();location.replace(BASE)}catch(e){msg('Could not sign out. Please try again.')}finally{if(btn)btn.disabled=false}}
+async function signOut(){const btn=document.getElementById('crOut');if(btn)btn.disabled=true;try{const saved=await saveNow();if(!saved&&!confirm('Your latest changes could not be saved. Sign out anyway?'))return;const r=await sb.auth.signOut();if(r.error)throw r.error;clearRecovery();forgetInvite();location.replace(BASE)}catch(e){msg('Could not sign out. Please try again.')}finally{if(btn)btn.disabled=false}}
 async function startAuth(){
  try{
   // Capture link errors before the SDK strips the URL; do not use an unrelated prior session for recovery.
@@ -1822,13 +1836,13 @@ async function startAuth(){
   const linkError=initialHash.has('error')||initialHash.has('error_code')||freshHash.has('error')||freshHash.has('error_code')||q.has('error')||q.has('error_code');
   if(linkError){recoveryMarker(null);history.replaceState(null,'',BASE);showSignIn('That email link is no longer valid. Use password reset or email confirmation to request a new email and enter its code.');return}
   const {data,error}=await sb.auth.getSession(),session=data?.session;
-  if(session&&!error&&recoveryUser===session.user.id){history.replaceState(null,'',BASE+'?password-recovery=1');showReset();return}
+  if(session&&!error&&verifiedRecovery(session)){recoveryMarker(session);showReset();return}
   if(recoveryUser)recoveryMarker(null);
   if(q.get('recover')==='code'||q.get('reset')==='1'||q.get('password-recovery')==='1'){
-   history.replaceState(null,'',BASE);showEmailCode('recovery','','Enter the code in your latest password-reset email, or request another email.');return}
+   showEmailCode('recovery',pendingRecovery()?.email||'','Enter the code in your latest password-reset email, or request another email.');return}
   if(q.get('confirm')==='code'){history.replaceState(null,'',BASE);showEmailCode('confirmation');return}
   if(q.get('setup')==='1'){showSetup();return}
-  if(session&&!error){await enter();return}
+  if(session&&!error){const p=pendingRecovery(session.user.email);if(p){showEmailCode('recovery',p.email,'Finish your password reset before opening your room.');return}await enter();return}
   if(invite){await showInvite();return}
   showSignIn()
  }catch(e){view(`<h1>We could not connect</h1><p class="cr-err">${esc(authError(e))}</p><button class="cr-btn" id="authRetry">Try again</button>`);document.getElementById('authRetry').onclick=()=>startAuth()}
