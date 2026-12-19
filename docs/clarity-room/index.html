@@ -1554,6 +1554,7 @@ tabs();route();
 <script>/* The Clarity Room: secure sign-in and storage. Each client can open only their own file; notes stay with Dr. Harriott. */
 (()=>{
 const SB_URL='https://qzbyqgxxciuvvkdnyhob.supabase.co',SB_KEY='sb_publishable_2jO-WPfSBxyKTzHlR2ODqA_N4mhO_zH';
+const initialHash=new URLSearchParams(location.hash.slice(1));
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit',storageKey:'clarity-room-auth'}});
 const PRACTICE=['files','filesV','pol','sup','auths','letters','invites','contacts'];
 const BASE=location.origin+location.pathname;
@@ -1564,13 +1565,14 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const defaults=()=>({checks:[],done:{},entries:[],tasks:[],focus:'',wins:[],goals:[],bookings:[],invoices:[],takeaways:[],coping:[],prep:'',favs:[],moves:[],attended:0,affirm:[],affSubj:['worth','anx','talk'],safety:{warn:[],cope:[],places:[],people:[],env:[],reasons:[],hosp:'',reviewed:''},safetyOn:false,promise:{stop:'',start:''}});
 const fileDefaults=()=>({phone:'',start:'',standing:'',prepaid:0,iq:'',intake:{},notes:[],docs:[],invoices:[],open:[],threads:[],scores:[],answers:[]});
 
-let S=null,LOADED=null,SP={},LINKED={},snap={practice:'',pub:'',priv:{},meta:{},space:{}},me=null,myClient=null,recovery=/[?&]reset=1/.test(location.search);
+let S=null,LOADED=null,SP={},LINKED={},snap={practice:'',pub:'',priv:{},meta:{},space:{}},me=null,myClient=null,recoveryUser=null;
+try{recoveryUser=sessionStorage.getItem('cr-recovery-user')}catch(e){}
 const qs=new URLSearchParams(location.search);
 let invite=qs.get('invite');
 try{if(invite)localStorage.setItem('cr-invite',invite);else invite=localStorage.getItem('cr-invite')}catch(e){}
 const L=window.__live={role:'client',S:null,loaded:()=>LOADED,save:()=>{if(!PEEK)queue()},signOut,load:swap,invite:null,packetDone};
 
-sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recovery=true;showReset()}});
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'&&session?.user?.id)recoveryMarker(session);if(ev==='SIGNED_OUT')recoveryMarker(null)});
 
 /* ---------- screens ---------- */
 const body=()=>document.getElementById('crBody');
@@ -1579,50 +1581,117 @@ function err(m){const e=body().querySelector('.cr-err')||Object.assign(document.
 function busy(b,on,txt){b.disabled=on;if(txt)b.textContent=txt}
 const friendly=m=>{m=String(m||'');if(/Invalid login/i.test(m))return 'That email and password do not match. Please try again, or reset your password.';if(/Email not confirmed/i.test(m))return 'Please open the confirmation link we emailed you first.';if(/already registered/i.test(m))return 'There is already an account with this email. Please sign in instead.';if(/Password should be/i.test(m))return 'Please choose a password with at least 8 characters.';if(/rate limit|too many/i.test(m))return 'Too many tries. Please wait a few minutes and try again.';if(/fetch|network/i.test(m))return 'We could not connect. Please check your internet and try again.';return m||'Something went wrong. Please try again.'};
 
-function showSignIn(note){view(`<h1>Welcome back</h1>${note?`<p class="cr-ok">${esc(note)}</p>`:''}<form id="fIn" novalidate><label for="inE">Email</label><input id="inE" type="email" autocomplete="email" required><label for="inP">Password</label><input id="inP" type="password" autocomplete="current-password" required><button class="cr-btn" id="inGo">Sign in</button></form><button class="cr-link" id="inForgot" type="button">I forgot my password</button><br><button class="cr-link" id="inNew" type="button">I am new and have an invitation</button>`,'#inE');
- document.getElementById('inNew').onclick=showCode;
- document.getElementById('fIn').onsubmit=async e=>{e.preventDefault();const b=document.getElementById('inGo'),em=document.getElementById('inE').value.trim(),pw=document.getElementById('inP').value;if(!em||!pw){err('Please enter your email and password.');return}
-  busy(b,true,'Signing in…');const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){busy(b,false,'Sign in');err(friendly(error.message));return}enter()};
- document.getElementById('inForgot').onclick=showForgot}
+function recoveryMarker(session){recoveryUser=session?.user?.id||null;try{if(recoveryUser)sessionStorage.setItem('cr-recovery-user',recoveryUser);else sessionStorage.removeItem('cr-recovery-user')}catch(e){}}
+function emailOK(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
+function authError(e){return friendly(e?.message||String(e||''))}
+function codeError(e){return /rate.limit|too many|fetch|network/i.test(e?.message||'')?authError(e):'That code is incorrect, expired or already used. Please check the latest email or request another one.'}
+function redirectFor(mode){return mode==='recovery'?BASE+'?reset=1':BASE+(invite?'?invite='+encodeURIComponent(invite):'')}
+async function requestEmail(mode,email){
+ if(mode==='recovery')return await sb.auth.resetPasswordForEmail(email,{redirectTo:redirectFor(mode)});
+ return await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:redirectFor(mode)}});
+}
+function showSignIn(note='',email=''){
+ view(`<h1>Welcome back</h1>${note?`<p class="cr-ok">${esc(note)}</p>`:''}<form id="fIn" novalidate><label for="inE">Email</label><input id="inE" type="email" autocomplete="email" value="${esc(email)}" required><label for="inP">Password</label><input id="inP" type="password" autocomplete="current-password" required><button class="cr-btn" id="inGo">Sign in</button></form><button class="cr-link" id="inForgot" type="button">I forgot my password</button><br><button class="cr-link" id="inConfirm" type="button">Confirm my email</button><br><button class="cr-link" id="inNew" type="button">I am new and have an invitation</button>`,email?'#inP':'#inE');
+ document.getElementById('inNew').onclick=()=>showCode();
+ document.getElementById('inForgot').onclick=()=>showForgot(document.getElementById('inE').value.trim());
+ document.getElementById('inConfirm').onclick=()=>showRequestEmail('confirmation',document.getElementById('inE').value.trim());
+ document.getElementById('fIn').onsubmit=async e=>{
+  e.preventDefault();const b=document.getElementById('inGo'),em=document.getElementById('inE').value.trim(),pw=document.getElementById('inP').value;
+  if(!emailOK(em)||!pw){err('Please enter your email and password.');return}
+  busy(b,true,'Signing in…');
+  try{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){if(error.code==='email_not_confirmed'||/Email not confirmed/i.test(error.message)){showRequestEmail('confirmation',em,'Please confirm your email before signing in.');return}err(authError(error));return}recoveryMarker(null);await enter()}
+  catch(x){err(authError(x))}finally{busy(b,false,'Sign in')}
+ }
+}
 function showCode(){view(`<h1>Your invitation</h1><p>Open the private link in Dr. Harriott's email. Or type the code from the end of the link, the 10 letters and numbers after <b>invite=</b>.</p><form id="fCd" novalidate><label for="cdC">Invitation code</label><input id="cdC" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="cr-btn" id="cdGo">Continue</button></form><button class="cr-link" type="button" id="cdBack">Back to sign in</button>`,'#cdC');
  document.getElementById('cdBack').onclick=()=>showSignIn();
  document.getElementById('fCd').onsubmit=async e=>{e.preventDefault();const c=document.getElementById('cdC').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<6){err('Please type the code from your invitation.');return}
   const {data}=await sb.rpc('invite_info',{p_code:c});if(!data||!data.length){err('That code was not found. Please check it, or ask Dr. Harriott to send a new invitation.');return}invite=c;try{localStorage.setItem('cr-invite',c)}catch(x){}showInvite()}}
-function showForgot(){view(`<h1>Reset your password</h1><p>Enter the email you use for The Clarity Room. We will send you a link to choose a new password.</p><form id="fFg" novalidate><label for="fgE">Email</label><input id="fgE" type="email" autocomplete="email"><button class="cr-btn" id="fgGo">Send the link</button></form><button class="cr-link" type="button" id="fgBack">Back to sign in</button>`,'#fgE');
- document.getElementById('fgBack').onclick=()=>showSignIn();
- document.getElementById('fFg').onsubmit=async e=>{e.preventDefault();const b=document.getElementById('fgGo'),em=document.getElementById('fgE').value.trim();if(!/@/.test(em)){err('Please enter your email.');return}busy(b,true,'Sending…');
-  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:BASE+'?reset=1'});busy(b,false,'Send the link');if(error){err(friendly(error.message));return}
-  view(`<h1>Check your email</h1><p>If ${esc(em)} has an account, a link to choose a new password is on its way.</p><button class="cr-link" type="button" id="fgB2">Back to sign in</button>`);document.getElementById('fgB2').onclick=()=>showSignIn()}}
-function showReset(){if(!body())return;view(`<h1>Choose a new password</h1><form id="fRs" novalidate><label for="rsP">New password (at least 8 characters)</label><input id="rsP" type="password" autocomplete="new-password"><label for="rsP2">Type it again</label><input id="rsP2" type="password" autocomplete="new-password"><button class="cr-btn" id="rsGo">Save my new password</button></form>`,'#rsP');
- document.getElementById('fRs').onsubmit=async e=>{e.preventDefault();const p=document.getElementById('rsP').value,p2=document.getElementById('rsP2').value,b=document.getElementById('rsGo');if(p.length<8){err('Please use at least 8 characters.');return}if(p!==p2){err('The two passwords do not match.');return}
-  busy(b,true,'Saving…');const {error}=await sb.auth.updateUser({password:p});if(error){busy(b,false,'Save my new password');err(friendly(error.message));return}recovery=false;history.replaceState(null,'',BASE);enter()}}
+function showForgot(email='',note=''){showRequestEmail('recovery',email,note)}
+function showRequestEmail(mode,email='',note=''){
+ const reset=mode==='recovery';
+ view(`<h1>${reset?'Reset your password':'Confirm your email'}</h1>${note?`<p class="cr-ok">${esc(note)}</p>`:''}<p>Enter the email you use for The Clarity Room. We will send instructions to ${reset?'choose a new password':'confirm your email address'}.</p><form id="fFg" novalidate><label for="fgE">Email</label><input id="fgE" type="email" autocomplete="email" value="${esc(email)}" required><button class="cr-btn" id="fgGo">Send email</button></form><button class="cr-link" type="button" id="fgCode">I have a verification code</button><br><button class="cr-link" type="button" id="fgBack">Back to sign in</button>`,email?'#fgGo':'#fgE');
+ document.getElementById('fgBack').onclick=()=>showSignIn('',document.getElementById('fgE').value.trim());
+ document.getElementById('fgCode').onclick=()=>showEmailCode(mode,document.getElementById('fgE').value.trim());
+ document.getElementById('fFg').onsubmit=async e=>{
+  e.preventDefault();const b=document.getElementById('fgGo'),em=document.getElementById('fgE').value.trim();
+  if(!emailOK(em)){err('Please enter your email address.');return}
+  busy(b,true,'Sending…');try{const {error}=await requestEmail(mode,em);if(error){err(authError(error));return}showEmailCode(mode,em,'Check your inbox and spam or junk folder. Use only the most recent email.',Date.now())}
+  catch(x){err(authError(x))}finally{busy(b,false,'Send email')}
+ }
+}
+function showEmailCode(mode,email='',note='',sentAt=0){
+ const reset=mode==='recovery';
+ view(`<h1>${reset?'Verify your password reset':'Confirm your email'}</h1>${note?`<p class="cr-ok" role="status">${esc(note)}</p>`:''}<p>Enter the verification code from your email. If your email contains a link instead, open that link. Never share your verification code or password.</p><form id="fOtp" novalidate><label for="otpEmail">Email</label><input id="otpEmail" type="email" autocomplete="email" required value="${esc(email)}"><label for="otpCode">Verification code</label><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]{6,10}" spellcheck="false" required><button class="cr-btn" id="otpGo">Verify code</button></form><button class="cr-link" type="button" id="otpResend">Send a new email</button><br><button class="cr-link" type="button" id="otpBack">Back to sign in</button>`,email?'#otpCode':'#otpEmail');
+ const code=document.getElementById('otpCode'),em=document.getElementById('otpEmail');
+ document.getElementById('otpBack').onclick=()=>showSignIn('',em.value.trim());
+ const resend=document.getElementById('otpResend');
+ resend.onclick=async()=>{
+  const address=em.value.trim();
+  if(!emailOK(address)){err('Please enter your email address.');em.focus();return}
+  if(Date.now()-sentAt<60000){err('Please wait at least one minute before requesting a new email. Check spam or junk first.');return}
+  busy(resend,true,'Sending…');try{const {error}=await requestEmail(mode,address);if(error){err(authError(error));return}showEmailCode(mode,address,'A new email has been requested. Use the newest email.',Date.now())}
+  catch(x){err(authError(x))}finally{busy(resend,false,'Send a new email')}
+ };
+ document.getElementById('fOtp').onsubmit=async e=>{
+  e.preventDefault();const b=document.getElementById('otpGo'),address=em.value.trim(),token=code.value.replace(/\s/g,'');
+  if(!emailOK(address)){err('Please enter your email address.');return}
+  if(!/^\d{6,10}$/.test(token)){err('Please enter the numeric verification code from your email.');return}
+  busy(b,true,'Verifying…');
+  try{
+   const {data,error}=await sb.auth.verifyOtp({email:address,token,type:reset?'recovery':'email'});
+   if(error){err(codeError(error));return}
+   if(!data?.session?.user?.id){err('We could not establish a secure session. Please request a new email.');return}
+   if(reset){recoveryMarker(data.session);history.replaceState(null,'',BASE+'?password-recovery=1');showReset()}
+   else{recoveryMarker(null);await enter()}
+  }catch(x){err(authError(x))}finally{busy(b,false,'Verify code')}
+ }
+}
+function showReset(){
+ if(!body())return;
+ if(!recoveryUser){showForgot('','For your security, please request a new password-reset email.');return}
+ view(`<h1>Choose a new password</h1><form id="fRs" novalidate><label for="rsP">New password (at least 8 characters)</label><input id="rsP" type="password" autocomplete="new-password" required><label for="rsP2">Type it again</label><input id="rsP2" type="password" autocomplete="new-password" required><button class="cr-btn" id="rsGo">Save my new password</button></form><button class="cr-link" type="button" id="rsCancel">Cancel and return to sign in</button>`,'#rsP');
+ document.getElementById('rsCancel').onclick=async()=>{try{await sb.auth.signOut({scope:'local'})}catch(e){}recoveryMarker(null);history.replaceState(null,'',BASE);showSignIn()};
+ document.getElementById('fRs').onsubmit=async e=>{
+  e.preventDefault();const p=document.getElementById('rsP').value,p2=document.getElementById('rsP2').value,b=document.getElementById('rsGo');
+  if(p.length<8){err('Please use at least 8 characters.');return}if(p!==p2){err('The two passwords do not match.');return}
+  busy(b,true,'Saving…');
+  try{const {data,error:sessionError}=await sb.auth.getSession();if(sessionError||!data?.session||data.session.user.id!==recoveryUser){recoveryMarker(null);showForgot('','Your reset session has expired. Please request a new email.');return}
+   const {error}=await sb.auth.updateUser({password:p});if(error){err(authError(error));return}
+   recoveryMarker(null);history.replaceState(null,'',BASE);await enter()
+  }catch(x){err(authError(x))}finally{busy(b,false,'Save my new password')}
+ }
+}
 async function showInvite(){const {data,error}=await sb.rpc('invite_info',{p_code:invite});const r=data&&data[0];
- if(error||!r){forgetInvite();showSignIn();return}
- if(!r.valid){forgetInvite();showSignIn('This invitation has already been used. Please sign in with the password you chose.');return}
+ if(error){view(`<h1>We could not check your invitation</h1><p class="cr-err">${esc(friendly(error.message))}</p><button class="cr-btn" id="ivRetry">Try again</button><button class="cr-link" id="ivSignIn">Sign in instead</button>`);document.getElementById('ivRetry').onclick=()=>showInvite();document.getElementById('ivSignIn').onclick=()=>showSignIn();return}
+ if(!r){forgetInvite();showSignIn('We could not find that invitation. Check your link or ask Dr. Harriott for a new invitation.');return}
+ if(!r.valid){forgetInvite();showSignIn('This invitation is no longer active. If you already have an account, sign in. Otherwise, ask Dr. Harriott for a new invitation.');return}
  view(`<h1>Welcome, ${esc(r.first_name)}.</h1><p>This is your private space for our work together. First, choose a password. You will use it with your email each time you come back.</p><form id="fUp" novalidate><label for="upE">Email</label><input id="upE" type="email" value="${esc(r.email)}" readonly><label for="upP">Password (at least 8 characters)</label><input id="upP" type="password" autocomplete="new-password"><label for="upP2">Type it again</label><input id="upP2" type="password" autocomplete="new-password"><button class="cr-btn" id="upGo">Create my password</button></form><button class="cr-link" type="button" id="upHave">I already have a password</button>`,'#upP');
- document.getElementById('upHave').onclick=()=>showSignIn();
+ document.getElementById('upHave').onclick=()=>showSignIn('',r.email);
  document.getElementById('fUp').onsubmit=async e=>{e.preventDefault();const p=document.getElementById('upP').value,p2=document.getElementById('upP2').value,b=document.getElementById('upGo');if(p.length<8){err('Please use at least 8 characters.');return}if(p!==p2){err('The two passwords do not match.');return}
   busy(b,true,'Creating…');const {data:d,error:e2}=await sb.auth.signUp({email:r.email,password:p,options:{emailRedirectTo:BASE+'?invite='+encodeURIComponent(invite)}});
-  if(e2){busy(b,false,'Create my password');if(/already registered/i.test(e2.message)){showSignIn('You already have an account. Please sign in.');return}err(friendly(e2.message));return}
-  if(d.user&&Array.isArray(d.user.identities)&&!d.user.identities.length){forgetInvite();showSignIn('You already have an account with this email. Please sign in. If you do not know your password, tap "I forgot my password"');return}
+  if(e2){busy(b,false,'Create my password');if(/already registered/i.test(e2.message)){showSignIn('You already have an account. Please sign in or reset your password.',r.email);return}err(friendly(e2.message));return}
+  if(d.user&&Array.isArray(d.user.identities)&&!d.user.identities.length){showSignIn('You already have an account with this email. Sign in or choose I forgot my password.',r.email);return}
   if(d.session){enter();return}
-  view(`<h1>One more step</h1><p>We have sent a confirmation link to <b>${esc(r.email)}</b>. It may take a minute to arrive, and it may land in your spam folder.</p>`)}}
+  showEmailCode('confirmation',r.email,'Check your inbox and spam or junk folder to confirm your email.',Date.now())}}
 function showSetup(){view(`<h1>Practice account</h1><p class="cr-sm">For Dr. Harriott only.</p><form id="fSu" novalidate><label for="suE">Email</label><input id="suE" type="email" autocomplete="email"><label for="suP">Password (at least 12 characters)</label><input id="suP" type="password" autocomplete="new-password"><button class="cr-btn" id="suGo">Create account</button></form><button class="cr-link" type="button" id="suIn">Sign in instead</button>`,'#suE');
  document.getElementById('suIn').onclick=()=>showSignIn();
  document.getElementById('fSu').onsubmit=async e=>{e.preventDefault();const em=document.getElementById('suE').value.trim(),p=document.getElementById('suP').value,b=document.getElementById('suGo');if(!/@/.test(em)||p.length<12){err('Please enter your email and a password of at least 12 characters.');return}
   busy(b,true,'Creating…');const {data:d,error}=await sb.auth.signUp({email:em,password:p,options:{emailRedirectTo:BASE}});if(error){busy(b,false,'Create account');err(friendly(error.message));return}
-  view(d.session?`<h1>Account created</h1><p>Your account exists. It becomes the practice account once it has been confirmed as yours.</p>`:`<h1>Check your email</h1><p>Open the confirmation link sent to ${esc(em)}. Your account becomes the practice account once it has been confirmed as yours.</p>`)}}
-function showNotLinked(){view(`<h1>Almost there</h1><p>You are signed in, but your account is not connected to The Clarity Room yet. Please open the invitation link from Dr. Harriott's email on this device.</p><button class="cr-btn" id="nlOut">Sign out</button>`);document.getElementById('nlOut').onclick=signOut}
+  if(d.session){enter();return}showEmailCode('confirmation',em,'Check your inbox and spam or junk folder to confirm your email.',Date.now())}}
+function showNotLinked(note=''){view(`<h1>Almost there</h1><p>You are signed in, but your account is not connected to a Clarity Room yet. Please use the invitation sent to your registered email, or ask Dr. Harriott for help.</p>${note?`<p class="cr-err">${esc(note)}</p>`:''}<button class="cr-btn" id="nlTry">Try again</button><button class="cr-link" id="nlOut">Sign out</button>`);document.getElementById('nlOut').onclick=signOut;document.getElementById('nlTry').onclick=()=>enter()}
 function forgetInvite(){invite=null;try{localStorage.removeItem('cr-invite')}catch(e){}}
 
 /* ---------- loading ---------- */
 async function enter(){try{
  const {data:{user}}=await sb.auth.getUser();if(!user){showSignIn();return}me=user;
- if(invite){const {error}=await sb.rpc('redeem_invite',{p_code:invite});if(!error||/already been used|already linked/i.test(error.message))forgetInvite();else{forgetInvite();view(`<h1>About your invitation</h1><p class="cr-err">${esc(error.message)}</p><button class="cr-btn" id="ivOut">Sign out</button>`);document.getElementById('ivOut').onclick=signOut;return}}
- try{await sb.rpc('redeem_my_invite')}catch(e){}
+ let inviteIssue='';
+ if(invite){const {error}=await sb.rpc('redeem_invite',{p_code:invite});forgetInvite();if(error&&!/already been used|already linked/i.test(error.message))inviteIssue=error.message}
+ // A stale invitation must not block an already linked account, and an authenticated, confirmed email may match another valid invitation.
+ const {error:linkError}=await sb.rpc('redeem_my_invite');if(linkError&&!inviteIssue)inviteIssue='We could not check your invitation right now.';
  const {data:staff}=await sb.rpc('is_staff');
  if(staff){await loadStaff();L.role='dr'}
- else{const {data:c,error}=await sb.from('clients').select('id,name,email,status').maybeSingle();if(error)throw error;if(!c){showNotLinked();return}myClient=c;await loadClient();L.role='client'}
+ else{const {data:c,error}=await sb.from('clients').select('id,name,email,status').maybeSingle();if(error)throw error;if(!c){showNotLinked(inviteIssue);return}myClient=c;await loadClient();L.role='client'}
  bootApp()}catch(e){view(`<h1>We could not open The Clarity Room</h1><p class="cr-err">${esc(friendly(e.message))}</p><button class="cr-btn" id="erTry">Try again</button>`);document.getElementById('erTry').onclick=enter}}
 
 function must(r){if(r.error)throw r.error;return r.data}
@@ -1734,12 +1803,26 @@ function bootApp(){document.getElementById('crAuth').hidden=true;document.getEle
  history.replaceState(null,'',BASE+(L.role==='client'?(S.packet&&!S.packet.done?'#welcome':'#today'):'#desk'));
  const s=document.createElement('script');s.textContent=document.getElementById('crApp').textContent;document.body.appendChild(s);
  if(L.role==='dr'){const iv=S.invites;}}
-async function signOut(){try{await flush()}catch(e){}await sb.auth.signOut();forgetInvite();location.replace(BASE)}
-(async()=>{try{const hp=new URLSearchParams(location.hash.slice(1));if(hp.get('error')||hp.get('error_code')){history.replaceState(null,'',BASE);showSignIn('That email link has expired or was already used. Please sign in, or tap "I forgot my password" for a new link.');return}
- if(recovery){const {data:{session}}=await sb.auth.getSession();if(session){showReset();return}}
- if(/[?&]setup=1/.test(location.search)){showSetup();return}
- const {data:{session}}=await sb.auth.getSession();if(session){enter();return}
- if(invite){showInvite();return}showSignIn()}catch(e){view(`<p class="cr-err">${esc(friendly(e.message))}</p>`)}})();
+async function signOut(){try{await flush()}catch(e){}await sb.auth.signOut();recoveryMarker(null);forgetInvite();location.replace(BASE)}
+async function startAuth(){
+ try{
+  // Capture link errors before the SDK strips the URL; do not use an unrelated prior session for recovery.
+  const freshHash=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
+  const linkError=initialHash.has('error')||initialHash.has('error_code')||freshHash.has('error')||freshHash.has('error_code')||q.has('error')||q.has('error_code');
+  if(linkError){recoveryMarker(null);history.replaceState(null,'',BASE);showSignIn('That email link is no longer valid. Use password reset or email confirmation to request a new email and enter its code.');return}
+  const {data,error}=await sb.auth.getSession(),session=data?.session;
+  if(session&&!error&&recoveryUser===session.user.id){history.replaceState(null,'',BASE+'?password-recovery=1');showReset();return}
+  if(recoveryUser)recoveryMarker(null);
+  if(q.get('recover')==='code'||q.get('reset')==='1'||q.get('password-recovery')==='1'){
+   history.replaceState(null,'',BASE);showEmailCode('recovery','','Enter the code in your latest password-reset email, or request another email.');return}
+  if(q.get('confirm')==='code'){history.replaceState(null,'',BASE);showEmailCode('confirmation');return}
+  if(q.get('setup')==='1'){showSetup();return}
+  if(session&&!error){await enter();return}
+  if(invite){await showInvite();return}
+  showSignIn()
+ }catch(e){view(`<h1>We could not connect</h1><p class="cr-err">${esc(authError(e))}</p><button class="cr-btn" id="authRetry">Try again</button>`);document.getElementById('authRetry').onclick=()=>startAuth()}
+}
+startAuth();
 })();
 </script>
 </body>
