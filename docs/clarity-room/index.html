@@ -908,9 +908,15 @@ const AFF={
  stage:{g:5,n:'Performance and stage nerves',a:['The stage is my home.','I perform from a place of calm.','My nerves turn into energy.','I am prepared, and I trust my preparation.','The audience is on my side.','I enjoy sharing my gift.','I breathe, I begin, and I shine.']},
  study:{g:5,n:'Studies and exams',a:['I learn with ease.','My mind holds what I study.','I sit exams calmly and clearly.','I study steadily, a little each day.','I recall what I know when I need it.','I am a capable student.','I do my best, and my best is enough.']}
 };
-function affDaily(subj,own,seed){subj=(subj||[]).filter(k=>AFF[k]);own=own||[];const out=[];if(own.length)out.push(own[seed%own.length]);
- const pool=[];const L=Math.max(0,...subj.map(k=>AFF[k].a.length));for(let i=0;i<L;i++)subj.forEach(k=>{if(AFF[k].a[i])pool.push(AFF[k].a[i])});
- if(pool.length){const need=Math.min(5-out.length,pool.length),st=(seed*need)%pool.length;for(let i=0;i<need;i++)out.push(pool[(st+i)%pool.length])}return out}
+function affDaily(subj,own,seed){
+ const unique=a=>{const seen=new Set();return (a||[]).filter(x=>typeof x==='string').map(x=>x.trim()).filter(x=>{const k=x.toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true})};
+ const personal=unique(own),out=[],seen=new Set();
+ const take=(pool,n)=>{if(!pool.length||n<=0)return;const st=((seed*n)%pool.length+pool.length)%pool.length;for(let i=0;i<pool.length&&n>0;i++){const x=pool[(st+i)%pool.length],k=x.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(x);n--}}};
+ take(personal,Math.min(5,personal.length));
+ if(out.length<5){const keys=(subj||[]).filter(k=>AFF[k]);const pool=[];const L=Math.max(0,...keys.map(k=>AFF[k].a.length));for(let i=0;i<L;i++)keys.forEach(k=>{if(AFF[k].a[i])pool.push(AFF[k].a[i])});take(unique(pool),5-out.length)}
+ if(out.length<5)take(unique(Object.values(AFF).flatMap(v=>v.a)),5-out.length);
+ return out
+}
 const daySeed=()=>Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
 const myAff=()=>affDaily(S.affSubj||['worth','anx','talk'],S.affirm||[],daySeed());
 
