@@ -737,7 +737,6 @@ const IMAGES=[
  ['16-island-bay.webp','Island bay'],
  ['11-clear-river.webp','Clear river']
 ];
-let shownDay=null;
 const SCENE_TYPES={ocean:'Ocean and coast',water:'Rivers and waterfalls',garden:'Gardens and flowers',butterfly:'Butterflies',mountain:'Mountains',sky:'Sunrise and sunset',reef:'Underwater reefs'};
 const SCENE_TAGS=[['ocean','sky'],['garden'],['ocean'],['butterfly'],['water'],['garden','water'],['sky'],['reef'],['mountain','sky'],['butterfly','garden'],['ocean'],['garden'],['water'],['butterfly'],['ocean'],['garden'],['water','ocean'],['butterfly','water'],['ocean'],['garden','butterfly'],['mountain'],['garden'],['ocean','sky'],['butterfly','garden'],['water'],['butterfly','garden'],['ocean'],['water'],['ocean'],['water']];
 function scenePrefs(value){return Object.keys(SCENE_TYPES).filter(k=>Array.isArray(value)&&value.includes(k))}
