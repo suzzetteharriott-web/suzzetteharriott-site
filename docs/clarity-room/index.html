@@ -192,6 +192,7 @@ details.more summary{cursor:pointer;color:var(--blue);font-size:17px;font-weight
       <p class="sm" id="todayDate"></p>
       <h1 id="hello">Good evening.</h1>
       <p class="view-name" id="viewName"></p>
+      <button class="ghost" id="sceneChoose" type="button" style="font-size:16px;margin-bottom:10px">Choose my daily view</button>
       <div class="row"><button class="gold" data-tool="reset">Daily reset</button><button class="ghost" data-go="tools">Find calm</button></div>
     </div>
     <div class="quote" id="quoteCard"></div>
@@ -737,9 +738,15 @@ const IMAGES=[
  ['11-clear-river.webp','Clear river']
 ];
 let shownDay=null;
-function dayIndex(d){const serial=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);return((serial%IMAGES.length)+IMAGES.length)%IMAGES.length}
-function paintScene(){const d=new Date(),k=ymd(d);if(shownDay===k)return;shownDay=k;const [file,name]=IMAGES[dayIndex(d)],img=$('#sceneImg');
+const SCENE_TYPES={ocean:'Ocean and coast',water:'Rivers and waterfalls',garden:'Gardens and flowers',butterfly:'Butterflies',mountain:'Mountains',sky:'Sunrise and sunset',reef:'Underwater reefs'};
+const SCENE_TAGS=[['ocean','sky'],['garden'],['ocean'],['butterfly'],['water'],['garden','water'],['sky'],['reef'],['mountain','sky'],['butterfly','garden'],['ocean'],['garden'],['water'],['butterfly'],['ocean'],['garden'],['water','ocean'],['butterfly','water'],['ocean'],['garden','butterfly'],['mountain'],['garden'],['ocean','sky'],['butterfly','garden'],['water'],['butterfly','garden'],['ocean'],['water'],['ocean'],['water']];
+function scenePrefs(value){return Object.keys(SCENE_TYPES).filter(k=>Array.isArray(value)&&value.includes(k))}
+function sceneFor(serial,prefs){const selected=scenePrefs(prefs),pool=IMAGES.filter((_,i)=>!selected.length||SCENE_TAGS[i]?.some(t=>selected.includes(t)));const list=pool.length?pool:IMAGES;return list[((serial%list.length)+list.length)%list.length]}
+let shownDay=null;
+function paintScene(){const d=new Date(),serial=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),[file,name]=sceneFor(serial,S.scenePrefs),k=ymd(d)+'|'+file;if(shownDay===k)return;shownDay=k;const img=$('#sceneImg');
  img.onload=()=>{img.hidden=false};img.onerror=()=>{img.hidden=true};img.src=IMG_DIR+file;$('#viewName').textContent="Today's view · "+name}
+function openScenePrefs(){const selected=scenePrefs(S.scenePrefs);sheet('My daily view','<p class="sm">Choose the nature scenes you enjoy. Leave all unchecked for the full collection. Your choices are not used to assess your mood.</p>'+Object.entries(SCENE_TYPES).map(([k,v])=>'<label style="display:flex;align-items:center;gap:10px;font-size:16px;margin:12px 0"><input type="checkbox" name="scenePref" value="'+k+'" '+(selected.includes(k)?'checked':'')+' style="width:20px;height:20px">'+v+'</label>').join('')+'<button id="sceneSave" type="button">Save my preferences</button>');$('#sceneSave').onclick=()=>{S.scenePrefs=scenePrefs(Array.from(document.querySelectorAll('input[name="scenePref"]:checked'),x=>x.value));save();paintScene();close()}}
+$('#sceneChoose').onclick=openScenePrefs;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintScene()});
 setInterval(paintScene,60000);
 
